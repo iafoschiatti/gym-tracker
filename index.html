@@ -468,6 +468,14 @@ const PW=[null,
 const planWeek=()=>Math.round((monOf(new Date())-dObj(PLAN_START))/(7*DAY))+1;
 const isLight=r=>/^piernas/i.test(r.name)&&planWeek()>=12;
 const TERR=w=>w<=4?'calle plana o pasto parejo':w<=8?'pasto o tierra pareja':'tierra, con el menor asfalto posible';
+const CONT={9:10,10:12,11:15,12:15};
+function contTxt(w){
+  const m=CONT[w];if(!m)return '';
+  const L=runLogs().filter(x=>x.pain),sinDolor=!L.length||!(L[L.length-1].pain.canillas>0);
+  return hitoEval(HITOS[0]).state==='ok'&&sinDolor
+    ?` Tramo continuo: ${m} min seguidos dentro del rodaje, en plano. Con cualquier dolor, volvé a los intervalos.`
+    :` Tramo continuo de ${m} min: bloqueado hasta que pases el control de la semana 7 (17/01) sin dolor.`;
+}
 function runPlan(){
   const start=dObj(PLAN_START),cw=planWeek();
   if(cw>14)return{past:true};
@@ -480,7 +488,7 @@ function runPlan(){
       ses.push(mk({id:w+'b',type:'thu',date:ymd(addD(d0,3)),day:'Jueves',title:'Activación',desc:'20 min muy suaves + 3 progresivos de 20 segundos. Dejá todo listo: chaleco con agua, comida, campera, gorra y zapatillas. DNI y certificado médico a mano.'}));
       ses.push(mk({id:w+'c',type:'race',date:RACE,day:'Día de carrera',title:'🏁 CARRERA 25 K',km:25.6,desc:"Largada 9:00. Pasá por el km 10 antes de las 13:00 (corte de 4 h): subí caminando fuerte. Alterná 9' trote / 1' camina en lo plano. Hay hidratación en el km 10 y en el 20: llevá agua y comida para cada tramo. La bajada final es empinada: pasos cortos y cuidá las canillas."}));
     }else{
-      ses.push(mk({id:w+'a',type:'tue',date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',desc:`${hm(c.t)} en ${TERR(w)}. Alterná ${c.ti}' trote + 1' camina, a ritmo conversacional (que puedas hablar).`}));
+      ses.push(mk({id:w+'a',type:'tue',date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',desc:`${hm(c.t)} en ${TERR(w)}. Alterná ${c.ti}' trote + 1' camina, a ritmo conversacional (que puedas hablar).${contTxt(w)}`}));
       ses.push(mk({id:w+'b',type:'thu',date:ymd(addD(d0,3)),day:'Jueves',title:'Cuestas',desc:`Calentá 10 min alternando ${c.ti}' trote + 1' camina. Hacé ${c.n} subidas de 1 min en la barda (${kind==='afinado'?'suaves, sin forzar':'subí fuerte, caminando o trotando según te sientas'}) y bajá siempre caminando. Cerrá con 10 min suaves.`}));
       if(c.sat)ses.push(mk({id:w+'s',type:'sat',opt:true,date:ymd(addD(d0,5)),day:'Sábado',title:'Caminata de montaña',min:c.sat[0],dp:c.sat[1],desc:`${hm(c.sat[0])} caminando fuerte con ${c.sat[1]} m+. Sin correr. Solo si no tenés ningún dolor.`}));
       let sd;
