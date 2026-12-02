@@ -85,6 +85,8 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .tip summary{padding:12px 0;color:var(--ink)}
 .tip p,.tip li{font-size:14.5px;margin:6px 0}
 .tip ul{padding-left:18px;margin:4px 0 10px}
+.warn.alarm{background:#fde8e8;color:#8a1c1c}
+.sess.opt{border:1.5px dashed #d8d4c8;box-shadow:none}
 .warn{background:#f4efe1;color:#6b5a22;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:10px}
 .sr.bw{grid-template-columns:24px 1fr 46px}
 .exrow .g2 input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px 8px;text-align:center}
@@ -157,26 +159,44 @@ const norm=s=>String(s).trim().toLowerCase();
 
 /* ---------- estado ---------- */
 const KEY='gym_tracker_v1';
-const def=()=>({routines:[],sessions:[],body:[],settings:{rest:90},active:null,run:{race:'',level:'inicial',log:{}}});
+const def=()=>({routines:[],sessions:[],body:[],settings:{rest:90},active:null,run:{race:'2027-03-06',log:{},shoes:[],todo:{}}});
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&typeof j==='object')return Object.assign(def(),j,{settings:Object.assign({rest:90},j.settings)})}catch(e){}return def()}
 const X=(name,t,o)=>Object.assign({name,targets:t,step:2.5,bw:false,note:''},o||{});
 const W=(name,t)=>X(name,t,{bw:true});
+const PREV=[W('Elevaciones de talones (de pie)',[15,15,15]),W('Levantadas de punta de pie (tibial anterior)',[15,15,15]),W('Puente de glúteo',[15,15,15]),X('Plancha (reps = segundos)',[30,30,30],{bw:true})];
 const PLAN=[
  {name:'Pecho – Tríceps – Hombro',ex:[W('Abdominales bolita a dos piernas',[20,20,20]),W('Flexo extensión de brazos',[10,12,15]),W('Puente prono dinámico',[10,12,15]),
-  X('Empuje de pecho con barra en banco plano',[12,10,8]),X('Empuje de pecho con mancuernas en banco inclinado',[12,10,8]),X('Apertura de pecho en Kinesis',[12,10,10,8]),X('Empuje de hombros en máquina',[12,10,10,8]),X('Vuelos combinados con mancuernas',[12,10,10,8]),X('Fondos de tríceps en banco',[12,10,10,8]),X('Tríceps en polea a un brazo',[12,10,8]),X('Tríceps con polea (agarre prono)',[12,10,10,8])]},
+  X('Empuje de pecho con barra en banco plano',[12,10,8]),X('Empuje de pecho con mancuernas en banco inclinado',[12,10,8]),X('Apertura de pecho en Kinesis',[12,10,10,8]),X('Empuje de hombros en máquina',[12,10,10,8]),X('Vuelos combinados con mancuernas',[12,10,10,8]),X('Fondos de tríceps en banco',[12,10,10,8]),X('Tríceps en polea a un brazo',[12,10,8]),X('Tríceps con polea (agarre prono)',[12,10,10,8])].concat(PREV)},
  {name:'Espalda – Bíceps',ex:[W('Abdominal recto corto',[30,30,30]),W('Plancha prona alta + Toque de hombros',[10,10,15]),W('Espinales en colchoneta',[20,20,20]),
-  X('Dominadas asistidas',[12,10,10,8]),X('Remo en polea baja',[12,10,10]),X('Dorsales en máquina',[12,10,10]),X('Apertura posterior',[12,10,10,8]),X('Bíceps + Press Arnold',[12,10,10,8]),X('Bíceps martillo',[12,10,10]),X('Bíceps con polea',[12,10,10,8])]},
- {name:'Piernas',ex:[X('Sentadilla clásica',[12,10,8],{note:'Puede ser copa'}),X('Estocada lateral',[12,10,10,8]),X('Estocada en banco',[12,10,10,8]),X('Peso muerto',[12,10,10,8]),X('Flexión de rodillas acostado',[12,10,10,8]),X('Extensión de rodillas en máquina',[12,10,10,8]),X('Hip Thrust en máquina',[12,10,10,8]),X('Abductores en máquina',[12,10,8]),X('Aductores en máquina',[12,10,8]),X('Gemelos en prensa',[15,12,12,10]),X('Gemelos en máquina (sentado)',[15,12,12],{note:'En la smith'})]}
+  X('Dominadas asistidas',[12,10,10,8]),X('Remo en polea baja',[12,10,10]),X('Dorsales en máquina',[12,10,10]),X('Apertura posterior',[12,10,10,8]),X('Bíceps + Press Arnold',[12,10,10,8]),X('Bíceps martillo',[12,10,10]),X('Bíceps con polea',[12,10,10,8])].concat(PREV)},
+ {name:'Piernas',ex:[X('Step-downs (bajada de 3 s)',[10,10,10],{note:'Por pierna. Bajá en 3 segundos, controlado, sin llegar al fallo.'}),X('Sentadilla clásica',[12,10,10],{note:'Bajada de 3 s. Carga moderada, sin fallo. Puede ser copa.'}),X('Estocada en banco',[10,10,10],{note:'Bajada lenta de 3 s, sin fallo.'}),X('Extensión de rodillas en máquina',[12,10,10],{note:'Carga moderada, sin fallo.'}),X('Hip Thrust en máquina',[12,10,10]),X('Peso muerto',[12,10,10],{note:'Isquios: carga moderada y técnica limpia.'}),X('Flexión de rodillas acostado',[12,10,10]),X('Gemelos en prensa',[15,12,12]),X('Gemelos en máquina (sentado)',[15,12,12],{note:'En la smith'})]}
 ];
-const mkPlan=()=>PLAN.map(r=>({id:uid(),name:r.name,exercises:r.ex.map(e=>Object.assign({id:uid()},e))}));
+const mkRoutine=p=>({id:uid(),name:p.name,exercises:p.ex.map(e=>Object.assign({id:uid()},e))});
+const mkPlan=()=>PLAN.map(mkRoutine);
 let S=load();
-if(!S.seeded){if(!S.routines.length)S.routines=mkPlan();S.seeded=true;S.planVer=2;save()}
-if(S.planVer!==2){
-  const old=['Pecho – Tríceps','Espalda – Bíceps','Cuádriceps – Gemelos','Isquio – Glúteo – Hombro'];
-  if(S.routines.length===4&&old.every((n,i)=>S.routines[i].name===n)){S.routinesBackup=S.routines;S.routines=mkPlan()}
-  S.planVer=2;save();
+function migrateV3(){
+  S.routinesBackup3=JSON.parse(JSON.stringify(S.routines));
+  const names=r=>r.exercises.map(e=>norm(e.name)).join('|');
+  const oldLegs=['sentadilla clásica','estocada lateral','estocada en banco','peso muerto','flexión de rodillas acostado','extensión de rodillas en máquina','hip thrust en máquina','abductores en máquina','aductores en máquina','gemelos en prensa','gemelos en máquina (sentado)'].join('|');
+  const legs=S.routines.find(r=>/^piernas/i.test(r.name));
+  if(!legs)S.routines.push(mkRoutine(PLAN[2]));
+  else if(names(legs)===oldLegs)legs.exercises=PLAN[2].ex.map(e=>Object.assign({id:uid()},e));
+  else S.routines.push(mkRoutine({name:'Piernas (trail)',ex:PLAN[2].ex}));
+  [PLAN[0],PLAN[1]].forEach(p=>{
+    const r=S.routines.find(x=>x.name===p.name);if(!r)return;
+    PREV.forEach(e=>{if(!r.exercises.some(x=>norm(x.name)===norm(e.name)))r.exercises.push(Object.assign({id:uid()},e))});
+  });
 }
-if(!S.runSeed){if(!S.run.race){S.run.race='2027-03-06';S.run.level='inicial'}S.runSeed=true;save()}
+if(!S.seeded){if(!S.routines.length)S.routines=mkPlan();S.seeded=true;S.planVer=3;S.runSeed=true;save()}
+if(S.planVer!==3){
+  try{localStorage.setItem(KEY+'_copia_antes_v3',localStorage.getItem(KEY)||'')}catch(e){}
+  const old4=['Pecho – Tríceps','Espalda – Bíceps','Cuádriceps – Gemelos','Isquio – Glúteo – Hombro'];
+  if(S.routines.length===4&&old4.every((n,i)=>S.routines[i].name===n)){S.routinesBackup=S.routines;S.routines=mkPlan()}
+  else migrateV3();
+  S.run=Object.assign({race:'2027-03-06',log:{},shoes:[],todo:{}},S.run);
+  S.run.race='2027-03-06';S.run.log=S.run.log||{};S.run.shoes=S.run.shoes||[];S.run.todo=S.run.todo||{};
+  S.planVer=3;S.runSeed=true;save();
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar')}}
 const V={tab:'hoy',prog:'ej',metric:'peso'};
 
@@ -331,7 +351,7 @@ function vHoy(){
   let h=`<div class="stats"><div class="stat"><b>${wk}</b><span>esta semana</span></div><div class="stat"><b>${S.sessions.length}</b><span>entrenamientos</span></div><div class="stat"><b>${last?fmtDate(last.date):'–'}</b><span>último</span></div></div>`;
   h+='<h2>¿Qué toca hoy?</h2>';
   if(!S.routines.length)h+=`<div class="card empty"><div class="em">📋</div><p>Todavía no tenés rutinas.<br>Creá la primera para empezar a registrar.</p><button class="btn sm" data-act="tab" data-t="rut">Ir a Rutinas</button></div>`;
-  S.routines.forEach(r=>{h+=`<button class="rt" data-act="w-start" data-id="${r.id}"><span><b>${esc(r.name)}</b><span class="mut">${r.exercises.length} ejercicios · ${esc(r.exercises.slice(0,3).map(e=>e.name).join(', '))}${r.exercises.length>3?'…':''}</span></span><span class="go">▶</span></button>`});
+  S.routines.forEach(r=>{h+=`<button class="rt" data-act="w-start" data-id="${r.id}"><span><b>${esc(r.name)}${isLight(r)?' <span class="tag">liviano</span>':''}</b><span class="mut">${r.exercises.length} ejercicios · ${esc(r.exercises.slice(0,3).map(e=>e.name).join(', '))}${r.exercises.length>3?'…':''}</span></span><span class="go">▶</span></button>`});
   h+=`<button class="btn gray" style="margin-top:6px" data-act="w-free">Entrenamiento libre</button>`;
   return h;
 }
@@ -431,96 +451,166 @@ function sheetBody(id){
 }
 
 /* --- CORRER (trail 25K) --- */
-const RUN_PEAK=18,DAY=864e5;
-const LV={nuevo:{l:'Recién arranco (casi no corro)',L0:4,m0:20,pace:8.5},inicial:{l:'Corro 1 km seguido (6–7 min) y freno',L0:5,m0:22,pace:8},bajo:{l:'Corro unos 10 min seguidos',L0:6,m0:25,pace:7.5},medio:{l:'Corro unos 30 min seguidos',L0:8,m0:30,pace:6.5}};
+const PLAN_START='2026-11-30',RACE='2027-03-06',DAY=864e5;
 const monOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+' h '+pad(m%60)+' min':m+' min'};
-function pat(t,long){
-  const lv=S.run.level,tt=long&&lv!=='medio'?Math.min(1,t+.2):t;
-  const T={nuevo:[[.15,"1' trote + 2' camina"],[.3,"2' trote + 2' camina"],[.45,"3' trote + 1' camina"],[.6,"5' trote + 1' camina"],[.8,"8' trote + 1' camina"],[9,"10' trote + 1' camina"]],
-    inicial:[[.25,"3' trote + 1' camina"],[.5,"5' trote + 1' camina"],[.75,"8' trote + 1' camina"],[9,"10' trote + 1' camina"]],
-    bajo:[[.2,"4' trote + 1' camina"],[.45,"6' trote + 1' camina"],[.7,"9' trote + 1' camina"],[9,"trote continuo y caminá las subidas"]],
-    medio:[[.3,"trote continuo suave"],[9,"trote continuo y caminá las subidas empinadas"]]}[lv]||[[9,"trote suave"]];
-  return 'Alterná '+T.find(x=>tt<x[0])[1].replace(/^trote/,'trote');
-}
+const PAINZ=['canillas','rodillas','aquiles','otra'];
+const PAINL={canillas:'Canillas',rodillas:'Rodillas',aquiles:'Aquiles',otra:'Otra zona'};
+const TERRL={calle:'Calle',pasto:'Pasto',tierra:'Tierra / barda'};
+/* t=min del martes, ti=trote del martes/jueves, n=subidas del jueves, sk=km plano del domingo, sm=min del domingo, sd=m+ del domingo, si=trote del domingo, sat=[min,m+] */
+const PW=[null,
+ {t:22,ti:3,n:4,sk:5,si:3},{t:24,ti:3,n:4,sk:6,si:3},{t:26,ti:3,n:5,sk:7,si:3},{k:'descarga',t:22,ti:5,n:4,sk:6,si:3},
+ {t:28,ti:5,n:5,sm:60,sd:100,si:5},{t:30,ti:7,n:6,sm:70,sd:150,si:5},{t:32,ti:7,n:6,sm:77,sd:200,si:7},{k:'descarga',t:26,ti:7,n:5,sm:60,sd:120,si:7},
+ {t:34,ti:9,n:7,sm:90,sd:350,si:7,sat:[60,200]},{t:36,ti:9,n:8,sm:100,sd:400,si:9,sat:[70,250]},{t:38,ti:9,n:9,sm:115,sd:550,si:9,sat:[80,300]},{k:'pico',t:38,ti:9,n:10,sm:130,sd:700,si:9,sat:[90,350]},
+ {k:'afinado',t:25,ti:9,n:4,sm:70,sd:250,si:9},{k:'carrera'}];
+const planWeek=()=>Math.round((monOf(new Date())-dObj(PLAN_START))/(7*DAY))+1;
+const isLight=r=>/^piernas/i.test(r.name)&&planWeek()>=12;
+const TERR=w=>w<=4?'calle plana o pasto parejo':w<=8?'pasto o tierra pareja':'tierra, con el menor asfalto posible';
 function runPlan(){
-  const R=S.run;if(!R.race)return null;
-  const lv=LV[R.level]||LV.nuevo,race=dObj(R.race),raceMon=monOf(race),nowMon=monOf(new Date());
-  const rem=Math.round((raceMon-nowMon)/(7*DAY))+1;
-  if(rem<=0)return{past:true};
-  const N=Math.max(4,Math.min(24,rem)),B=N-3,start=addD(raceMon,-(N-1)*7);
-  const peak=Math.min(RUN_PEAK,lv.L0+2*(B+1));
+  const start=dObj(PLAN_START),cw=planWeek();
+  if(cw>14)return{past:true};
   const weeks=[];
-  for(let w=1;w<=N;w++){
-    const t=B>1?Math.min(1,(w-1)/(B-1)):1;
-    let kind='construcción',long,m1,tt=t;
-    if(w<=B){long=Math.round(lv.L0+(peak-2-lv.L0)*t);m1=Math.round(lv.m0+(45-lv.m0)*t);
-      if(w%4===0&&w<B){kind='descarga';long=Math.round(long*.75);m1=Math.round(m1*.8)}}
-    else if(w===B+1){kind='pico';long=peak;m1=45;tt=1}
-    else if(w===B+2){kind='afinado';long=Math.round(peak*.6);m1=35;tt=1}
-    else{kind='carrera';long=25;m1=20;tt=1}
-    const m2=kind==='afinado'?30:kind==='carrera'?20:Math.min(50,m1+5);
-    const d0=addD(start,(w-1)*7);
-    const s1={id:w+'a',w,date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',desc:hm(m1)+' a ritmo conversacional (que puedas hablar). '+(kind==='carrera'?'Muy suave, solo para soltar las piernas.':pat(tt,false)+'.')};
-    let s2;
-    if(kind==='afinado')s2={title:'Rodaje + progresivos',desc:'30 min suaves y al final 4 progresivos de 20 segundos (aceleración controlada, sin llegar al límite).'};
-    else if(kind==='carrera')s2={title:'Activación',desc:'20 min muy suaves + 3 progresivos de 20 segundos. Dejá todo listo: mochila, zapatillas, comida y agua.'};
-    else if(w%2===1){const n=Math.min(10,4+Math.floor(w/3));s2={title:'Cuestas',desc:'Calentá 10 min suaves. Hacé '+n+' subidas de 1 min fuertes (trotá o caminá rápido según tu nivel) y bajá caminando. Cerrá con 10 min suaves.'}}
-    else s2={title:'Rodaje con subidas',desc:hm(m2)+' por terreno ondulado o plaza con desnivel: trotá lo plano y las bajadas, caminá fuerte las subidas.'};
-    Object.assign(s2,{id:w+'b',w,date:ymd(addD(d0,3)),day:'Jueves'});
-    const s3=kind==='carrera'
-      ?{id:w+'c',w,date:R.race,day:'Día de carrera',title:'🏁 CARRERA 25 K',km:25,desc:'Trotá 9 min / caminá 1 min desde el principio, aunque te sientas bien, y caminá todas las subidas. Meta: correr unos 18 km y caminar el resto sin culpa. Comé y tomá cada 30–40 min.'}
-      :{id:w+'c',w,date:ymd(addD(d0,6)),day:'Domingo',title:'Fondo largo',km:long,desc:long+' km (aprox. '+hm(long*lv.pace)+'). '+pat(tt,true)+'. Tomá agua y comé algo cada 30–40 min.'};
-    const sessions=[s1,s2,s3].filter(x=>x.date<=R.race);
-    weeks.push({n:w,kind,long,sessions,date:ymd(d0),km:Math.round(long+(m1+m2)/lv.pace)});
+  for(let w=1;w<=14;w++){
+    const c=PW[w],d0=addD(start,(w-1)*7),kind=c.k||'construcción',ses=[];
+    const mk=o=>Object.assign({w},o);
+    if(kind==='carrera'){
+      ses.push(mk({id:w+'a',type:'tue',date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',desc:'20 min muy suaves, solo para soltar las piernas.'}));
+      ses.push(mk({id:w+'b',type:'thu',date:ymd(addD(d0,3)),day:'Jueves',title:'Activación',desc:'20 min muy suaves + 3 progresivos de 20 segundos. Dejá todo listo: chaleco con agua, comida, campera, gorra y zapatillas. DNI y certificado médico a mano.'}));
+      ses.push(mk({id:w+'c',type:'race',date:RACE,day:'Día de carrera',title:'🏁 CARRERA 25 K',km:25.6,desc:"Largada 9:00. Pasá por el km 10 antes de las 13:00 (corte de 4 h): subí caminando fuerte. Alterná 9' trote / 1' camina en lo plano. Hay hidratación en el km 10 y en el 20: llevá agua y comida para cada tramo. La bajada final es empinada: pasos cortos y cuidá las canillas."}));
+    }else{
+      ses.push(mk({id:w+'a',type:'tue',date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',desc:`${hm(c.t)} en ${TERR(w)}. Alterná ${c.ti}' trote + 1' camina, a ritmo conversacional (que puedas hablar).`}));
+      ses.push(mk({id:w+'b',type:'thu',date:ymd(addD(d0,3)),day:'Jueves',title:'Cuestas',desc:`Calentá 10 min alternando ${c.ti}' trote + 1' camina. Hacé ${c.n} subidas de 1 min en la barda (${kind==='afinado'?'suaves, sin forzar':'subí fuerte, caminando o trotando según te sientas'}) y bajá siempre caminando. Cerrá con 10 min suaves.`}));
+      if(c.sat)ses.push(mk({id:w+'s',type:'sat',opt:true,date:ymd(addD(d0,5)),day:'Sábado',title:'Caminata de montaña',min:c.sat[0],dp:c.sat[1],desc:`${hm(c.sat[0])} caminando fuerte con ${c.sat[1]} m+. Sin correr. Solo si no tenés ningún dolor.`}));
+      let sd;
+      if(c.sk)sd=`${c.sk} km en plano (aprox. ${hm(c.sk*8)}). Alterná ${c.si}' trote + 1' camina. Llevá agua.`;
+      else{
+        sd=`${hm(c.sm)} en la barda con ${c.sd} m+ acumulados. Caminá todas las subidas; trotá lo plano y las bajadas suaves alternando ${c.si}' trote + 1' camina.`;
+        sd+=w<=8?' Las bajadas empinadas, caminalas.':' Bajadas suaves trotando; las empinadas con pasos cortos.';
+        if(w>=5&&w<=7)sd+=' Probá el chaleco de hidratación y los bastones.';
+        if(w===8)sd+=' Practicá bajadas controladas: pasos cortos y rodillas flexionadas.';
+        if(w===11)sd+=' Incluí una subida continua de 400–500 m+.';
+        if(w===12)sd+=' Incluí una subida continua de 600–700 m+: en la carrera hay unos 800 m+ seguidos hasta el km 10.';
+        if(kind==='afinado')sd+=' Suave, sin forzar.';
+        sd+=' Probá comida e hidratación cada 30–40 min y anotá qué probaste.';
+      }
+      if([5,7,10].includes(w))sd+=' Esta semana cambia el intervalo del fondo: estrenalo con calma.';
+      ses.push(mk({id:w+'c',type:'sun',date:ymd(addD(d0,6)),day:'Domingo',title:'Fondo largo',km:c.sk||0,min:c.sm||0,dp:c.sd||0,desc:sd}));
+    }
+    ses.sort((a,b)=>a.date.localeCompare(b.date));
+    weeks.push({n:w,kind,date:ymd(d0),sessions:ses,long:c.sk?c.sk+' km':c.sm?hm(c.sm):'25 K'});
   }
-  const cw=Math.round((nowMon-start)/(7*DAY))+1;
-  return{weeks,N,peak,cw,start,lv,rem};
+  return{weeks,N:14,cw};
 }
-const sessCard=s=>{const g=S.run.log[s.id];return `<div class="card sess ${g?'ok':''}"><div class="exh"><div><div class="mut">${s.day} · ${fmtDate(s.date)}</div><h3>${esc(s.title)}</h3></div><button class="ck2 ${g?'on':''}" data-act="run-log" data-id="${s.id}" aria-label="Marcar hecha">✓</button></div><p style="margin:8px 0 0;font-size:15px">${esc(s.desc)}</p>${g?`<div class="last">Hecha${g.km?': '+fmt(g.km)+' km':''}${g.min?' · '+g.min+' min':''}</div>`:''}</div>`};
-function runTips(){return `<h2>Guía</h2>
-<details class="tip"><summary><b>Semana tipo (gym + running)</b></summary><ul><li><b>Lun:</b> Piernas (gym)</li><li><b>Mar:</b> Rodaje suave</li><li><b>Mié:</b> Espalda – Bíceps</li><li><b>Jue:</b> Cuestas / subidas</li><li><b>Vie:</b> Pecho – Tríceps – Hombro</li><li><b>Sáb:</b> Descanso (o caminata)</li><li><b>Dom:</b> Fondo largo</li></ul><p class="mut">Piernas pesadas el lunes, lejos del fondo largo del domingo.</p></details>
-<details class="tip"><summary><b>Estrategia para la carrera</b></summary><ul><li>Salí más lento de lo que te pide el cuerpo: los primeros 5 km tienen que sentirse “fáciles”.</li><li>Alterná <b>9' trote / 1' camina</b> desde el comienzo. Es más rápido que ir parando cuando ya estás roto.</li><li><b>Caminá todas las subidas</b>, incluso las cortas. Todos los trailers lo hacen.</li><li>Plan realista: correr unos 18 km y caminar el resto. Eso es una carrera bien hecha.</li><li>En bajadas técnicas: pasos cortos, mirada 3 metros adelante, brazos sueltos.</li></ul></details>
-<details class="tip"><summary><b>Comida e hidratación</b></summary><ul><li>Desde el minuto 30–40: tomá algo cada 15–20 min y comé cada 30–40 min.</li><li>Referencia general: 30–60 g de carbohidratos por hora (geles, dátiles, banana, barritas). Probalo en los fondos largos, <b>nunca estrenes nada en la carrera</b>.</li><li>Agua con sales/electrolitos si hace calor.</li><li>Día anterior: comida simple de siempre y buena hidratación.</li></ul></details>
-<details class="tip"><summary><b>Equipo</b></summary><ul><li>Zapatillas de trail con buen agarre, ya usadas (no nuevas).</li><li>Mochila o cinturón de hidratación y cortaviento liviano.</li><li>Medias sin costuras; vaselina en zonas de roce.</li><li>Entrená con lo que vas a usar en la carrera.</li></ul></details>
-<details class="tip"><summary><b>Antes de arrancar</b></summary><p>Tu plan de gimnasio indicaba que no tenías apto médico: antes de sumar running y distancias largas, hacete un chequeo y sacá el apto.</p><p>Si hay dolor punzante (no el cansancio normal), parate y bajá la carga esa semana. Las semanas de “descarga” son parte del plan.</p><p class="mut">Esto es una guía general de entrenamiento, no reemplaza a un entrenador ni a un médico.</p></details>`}
-function vRun(){
-  const R=S.run,P=runPlan();
-  if(!P)return `<div class="card empty"><div class="em">⛰️</div><p>Armá tu plan para la <b>carrera de trail de 25 K</b>. Poné la fecha y tu nivel actual, y te genero el entrenamiento semana por semana hasta llegar a correr unos 18 km.</p><button class="btn" data-act="run-cfg">Configurar mi plan</button></div>`+runTips();
-  if(P.past)return `<div class="card empty"><div class="em">🏁</div><p>La fecha de tu carrera ya pasó. ¡Contame cómo te fue!</p><button class="btn" data-act="run-cfg">Configurar otra carrera</button></div>`+runTips();
-  const all=P.weeks.flatMap(w=>w.sessions),done=all.filter(x=>R.log[x.id]).length,km=all.reduce((a,x)=>a+((R.log[x.id]&&R.log[x.id].km)||0),0);
-  const days=Math.ceil((dObj(R.race)-dObj(today()))/DAY),cw=P.cw,pct=Math.max(0,Math.min(100,Math.round(done/all.length*100)));
-  const cur=P.weeks[Math.min(P.N,Math.max(1,cw))-1];
-  let h=`<div class="card"><div class="mut">Carrera 25 K · ${fmtDate(R.race,true)}</div><div class="big">${days} <small>días</small></div>
-  <div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} de ${all.length} sesiones · ${fmt(Math.round(km*10)/10)} km registrados</div>
-  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><span class="tag">Meta fondo largo: ${P.peak} km</span><span class="tag">${esc(P.lv.l)}</span></div></div>`;
-  if(P.peak<RUN_PEAK)h+=`<div class="warn">Con el tiempo que queda, la meta realista de fondo largo es <b>${P.peak} km</b> en vez de ${RUN_PEAK}. No fuerces el aumento: caminá más en carrera.</div>`;
-  else if(P.N<10)h+=`<div class="warn">Quedan pocas semanas, así que el plan es más comprimido. Respetá los días de descanso.</div>`;
-  if(cw<1)h+=`<h2>Todavía no arranca</h2><div class="card"><b>El plan empieza el ${fmtDate(ymd(P.start),true)}.</b><p style="margin:6px 0 0">Mientras tanto: 3 salidas por semana de 20–30 min alternando trote suave y caminata, sin apuro. Cuando llegue la fecha, acá aparece la semana 1.</p></div>`;
-  else{h+=`<h2>Esta semana · ${cw} de ${P.N} <span class="tag" style="margin-left:6px">${cur.kind}</span></h2>`+cur.sessions.map(sessCard).join('')}
-  h+='<h2>Plan completo</h2>'+P.weeks.map(w=>`<details class="wk ${w.n===cw?'now':''}" ${w.n===cw?'open':''}><summary><span><b>Semana ${w.n}</b> <span class="mut">· ${fmtDate(w.date)}</span></span><span><span class="tag">${w.kind}</span> <b style="margin-left:4px">${w.long} km</b></span></summary>${w.sessions.map(sessCard).join('')}</details>`).join('');
-  h+=runTips()+`<button class="btn gray" style="margin-top:6px" data-act="run-cfg">Cambiar fecha o nivel</button>`;
+const runLogs=()=>Object.entries(S.run.log).map(([id,g])=>Object.assign({id},g)).filter(g=>g.date).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+function painAlerts(){
+  const L=runLogs().filter(x=>x.pain);if(!L.length)return '';
+  const last=L[L.length-1],prev=L[L.length-2];let h='';
+  const recent=(dObj(today())-dObj(last.date))/DAY<=7;
+  if(last.pain.canillas>0&&recent)h+='<div class="warn alarm"><b>Dolor de canilla registrado.</b><br>Cortá la salida, caminá y no avances de semana.</div>';
+  if(prev&&prev.pain&&last.pain.canillas>0&&prev.pain.canillas>0)h+='<div class="warn alarm"><b>Dolor de canilla en 2 salidas seguidas.</b><br>Consultá a un kinesiólogo deportivo antes de seguir sumando carga.</div>';
   return h;
 }
-function sheetRunCfg(){
-  const R=S.run;
-  openSheet(`<div class="hd"><h3>Mi plan de trail 25 K</h3><button class="ico" data-act="close">✕</button></div>
-  <label class="field"><span>Fecha de la carrera</span><input type="date" id="rd" value="${esc(R.race)}"></label>
-  <label class="field"><span>¿Cómo estás hoy corriendo?</span><select id="rl">${Object.entries(LV).map(([k,v])=>`<option value="${k}" ${R.level===k?'selected':''}>${esc(v.l)}</option>`).join('')}</select></label>
-  <p class="mut">El plan se calcula hacia atrás desde la carrera: 3 salidas por semana (rodaje, cuestas y fondo largo), semanas de descarga cada 4, y 2 semanas de afinado. Si cambiás algo, tus sesiones hechas se mantienen.</p>
-  <button class="btn" data-act="run-cfg-ok">Generar plan</button>`);
+const HITOS=[{w:7,date:'2027-01-17',min:75,dp:200,label:'Control · semana 7 (dom 17/01)'},{w:9,date:'2027-01-31',min:90,dp:350,label:'Decisión · semana 9 (dom 31/01)'}];
+function hitoEval(H){
+  const g=S.run.log[H.w+'c'],logs=runLogs().filter(x=>x.pain);
+  const rep=PAINZ.filter(z=>logs.filter(x=>(x.pain[z]||0)>0).length>=2);
+  const has=!!g;
+  const it=[
+    {t:`Fondo de ${hm(H.min)} o más con ${H.dp} m+ o más`,ok:has?(g.min>=H.min&&(g.dplus||0)>=H.dp):null,v:has?`${g.min||0} min · ${g.dplus||0} m+`:''},
+    {t:'Esfuerzo de 7 o menos sobre 10',ok:has&&g.effort?g.effort<=7:null,v:has&&g.effort?g.effort+'/10':''},
+    {t:'Sin dolor en ninguna zona',ok:has&&g.pain?!PAINZ.some(z=>(g.pain[z]||0)>0):null,v:''},
+    {t:'Ninguna molestia que se repita',ok:logs.length?rep.length===0:null,v:rep.length?rep.map(z=>PAINL[z]).join(', '):''}
+  ];
+  const state=!has?'pend':it.every(i=>i.ok===true)?'ok':it.some(i=>i.ok===false)?'no':'pend';
+  return{it,state,has};
 }
+const TODO=[
+ {k:'medico',t:'Certificado médico (obligatorio para largar)',due:'2026-12-28',n:'Hacelo cuanto antes. En la acreditación piden DNI físico y certificado médico actualizado.'},
+ {k:'kine',t:'Consulta con kinesiólogo deportivo',due:'2026-12-28',n:'Antes de la semana 5 (empieza el 28/12). Por tus canillas.'},
+ {k:'zapas',t:'Zapatillas de trail con tacos',due:'2026-12-28',n:'Antes de la semana 5. Usalas varios días antes de la barda.'},
+ {k:'org',t:'Confirmar con la organización: cambio de distancia y corte de llegada',due:'2027-01-17',n:'info@desafiomove.com. Las inscripciones cierran el lun 01/02 a las 23:59.'},
+ {k:'kit',t:'Probar chaleco de hidratación y bastones',due:'2027-01-17',n:'En las salidas de las semanas 5 a 7.'}
+];
+const shoeKm=id=>{const s=S.run.shoes.find(x=>x.id===id);return(s?s.km0:0)+Object.values(S.run.log).filter(g=>g.shoe===id).reduce((a,g)=>a+(g.km||0),0)};
+const sessCard=s=>{
+  const g=S.run.log[s.id];
+  const det=g?[g.km?fmt(g.km)+' km':'',g.min?g.min+' min':'',g.dplus?g.dplus+' m+':'',g.effort?'esfuerzo '+g.effort+'/10':'',g.terrain?TERRL[g.terrain]:''].filter(Boolean).join(' · '):'';
+  const pn=g&&g.pain?PAINZ.filter(z=>g.pain[z]>0).map(z=>PAINL[z].toLowerCase()+' '+g.pain[z]).join(', '):'';
+  return `<div class="card sess ${g?'ok':''} ${s.opt?'opt':''}"><div class="exh"><div><div class="mut">${s.day} · ${fmtDate(s.date)} ${s.opt?'<span class="tag">opcional</span>':''}</div><h3>${esc(s.title)}</h3></div><button class="ck2 ${g?'on':''}" data-act="run-log" data-id="${s.id}" aria-label="Registrar salida">✓</button></div><p style="margin:8px 0 0;font-size:15px">${esc(s.desc)}</p>${g?`<div class="last">Hecha${det?': '+esc(det):''}${pn?'<br><b style="color:#b91c1c">Dolor: '+esc(pn)+'</b>':''}</div>`:''}</div>`;
+};
+function runTips(){return `<h2>Guía</h2>
+<details class="tip"><summary><b>Datos clave del reglamento</b></summary><ul><li>Largada <b>sábado 6/03/2027, 9:00</b>, en el centro de Huinganco.</li><li><b>Corte: 4:00 h en el puesto 1 (km 10).</b> Tenés que pasar antes de las 13:00.</li><li>Hidratación solo en el <b>km 10 y el km 20</b>. No se puede recibir ayuda externa.</li><li>Obligatorio: remera oficial con el dorsal visible. Para acreditarte: <b>DNI físico y certificado médico</b>.</li><li>Sugerido: chaleco con 500 cc o más, bastones, campera rompeviento, gorra, gafas, guantes, manta térmica, buff y kit de primeros auxilios.</li><li>Inscripciones cierran el <b>lunes 01/02/2027, 23:59</b>. El pago no se reembolsa ni se transfiere.</li></ul></details>
+<details class="tip"><summary><b>Perfil del recorrido (aproximado)</b></summary><ul><li>Salís a unos 1.150 m y subís hasta unos <b>1.930 m en el km 10</b> (unos 800 m+ seguidos).</li><li>Del km 10 al 18 bajás hasta unos 1.300 m.</li><li>Segunda subida más corta entre el km 19 y el 21 (unos 250 m).</li><li><b>Bajada final empinada:</b> unos 400 m en unos 3 km, con las piernas cansadas. Es lo que más cuida tus canillas: pasos cortos, rodillas flexionadas, sin frenar de golpe.</li></ul></details>
+<details class="tip"><summary><b>Semana tipo (gym + running)</b></summary><ul><li><b>Lun:</b> Piernas (moderado, sin fallo)</li><li><b>Mar:</b> Rodaje suave</li><li><b>Mié:</b> Espalda – Bíceps</li><li><b>Jue:</b> Cuestas</li><li><b>Vie:</b> Pecho – Tríceps – Hombro</li><li><b>Sáb:</b> Descanso (semanas 9 a 12: caminata de montaña opcional)</li><li><b>Dom:</b> Fondo largo</li></ul><p class="mut">Semanas 12 a 14: piernas solo liviano.</p></details>
+<details class="tip"><summary><b>Estrategia para la carrera</b></summary><ul><li>Salí más lento de lo que te pide el cuerpo.</li><li><b>Caminá todas las subidas</b> (con bastones si los probaste). Pasar el km 10 en menos de 4 h es muy holgado caminando.</li><li>En lo plano, alterná 9' de trote y 1' de caminata.</li><li>Llevá comida y agua para cada tramo de 10 km, porque entre puestos no hay ayuda.</li></ul></details>
+<details class="tip"><summary><b>Comida e hidratación</b></summary><ul><li>Desde el minuto 30–40: tomá cada 15–20 min y comé cada 30–40 min.</li><li>Referencia general: 30–60 g de carbohidratos por hora. Probalo en los fondos largos, <b>nunca estrenes nada en la carrera</b>.</li><li>Con calor, agua con electrolitos.</li></ul></details>
+<details class="tip"><summary><b>Seguridad y canillas</b></summary><p>Si hay dolor de canilla: cortá, caminá y no avances de semana. Si se repite en 2 salidas seguidas, consultá a un kinesiólogo deportivo.</p><p>Las semanas de descarga son parte del plan: no las saltees.</p><p class="mut">Esto es una guía general de entrenamiento, no reemplaza a un médico ni a un kinesiólogo.</p></details>`}
+function vRun(){
+  const P=runPlan();
+  if(P.past)return `<div class="card empty"><div class="em">🏁</div><p>La carrera ya pasó. ¡Contame cómo te fue!</p></div>`+runTips();
+  const R=S.run,cw=P.cw;
+  const allPlan=P.weeks.flatMap(w=>w.sessions),core=allPlan.filter(x=>!x.opt);
+  const done=core.filter(x=>R.log[x.id]).length,pct=Math.round(done/core.length*100);
+  const logs=Object.values(R.log),km=logs.reduce((a,g)=>a+(g.km||0),0),dp=logs.reduce((a,g)=>a+(g.dplus||0),0);
+  const days=Math.ceil((dObj(RACE)-dObj(today()))/DAY);
+  let h=painAlerts();
+  h+=`<div class="card"><div class="mut">Carrera 25 K · ${fmtDate(RACE,true)} · 1.389 m+</div><div class="big">${days} <small>días</small></div>
+  <div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} de ${core.length} sesiones · ${fmt(Math.round(km*10)/10)} km · ${dp} m+ registrados</div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><span class="tag">Corte: 4 h en el km 10</span><span class="tag">Semana ${Math.max(1,Math.min(14,cw))} de 14</span></div></div>`;
+  const pend=TODO.filter(x=>!R.todo[x.k]);
+  let pH='<h2>Pendientes</h2><div class="card">'+TODO.map(x=>{
+    const on=!!R.todo[x.k],dl=Math.ceil((dObj(x.due)-dObj(today()))/DAY);
+    const when=on?'listo':dl<0?`<b style="color:#b91c1c">vencido hace ${-dl} días</b>`:dl<=14?`<b style="color:#b45309">faltan ${dl} días</b>`:`faltan ${dl} días`;
+    return `<div class="li"><div><b>${esc(x.t)}</b><div class="mut">${esc(x.n)} · ${fmtDate(x.due)} · ${when}</div></div><button class="ck2 ${on?'on':''}" data-act="todo" data-k="${x.k}" aria-label="Marcar">✓</button></div>`}).join('')+'</div>';
+  if(pend.some(x=>['medico','kine','zapas'].includes(x.k))&&cw>=4)pH+='<div class="warn">Antes de empezar con la barda (semana 5, 28/12) necesitás el certificado médico, la consulta con el kinesiólogo y las zapatillas con tacos. Sin eso, no avances.</div>';
+  const cur=P.weeks[Math.min(14,Math.max(1,cw))-1];
+  if(cw<1)h+=`<h2>Todavía no arranca</h2><div class="card">El plan empieza el ${fmtDate(PLAN_START,true)}.</div>`;
+  else h+=`<h2>Esta semana · ${cw} de 14 <span class="tag" style="margin-left:6px">${cur.kind}</span></h2>`+cur.sessions.map(sessCard).join('');
+  h+=pH;
+  /* hito 25K vs 9K */
+  h+='<h2>Decisión 25K o 9K</h2><div class="card"><p style="margin:0 0 8px;font-size:14.5px">La decisión se toma el <b>domingo 31/01</b>. Las inscripciones cierran el <b>lunes 01/02 a las 23:59</b>. Confirmá con la organización (info@desafiomove.com) si se puede cambiar de distancia.</p>';
+  let last=null;
+  HITOS.forEach(H=>{
+    const E=hitoEval(H);if(E.has)last={H,E};
+    h+=`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${H.label}</b>${E.it.map(i=>`<div style="font-size:14px;margin-top:3px">${i.ok===true?'✅':i.ok===false?'❌':'⬜'} ${esc(i.t)}${i.v?' <span class="mut">('+esc(i.v)+')</span>':''}</div>`).join('')}</div>`;
+  });
+  if(last&&last.E.state==='ok')h+=`<div class="warn" style="background:#e7f7ec;color:#14663a;margin:8px 0 0"><b>${last.H.label.split(' · ')[0]}: cumplís los criterios para quedarte en el 25K.</b></div>`;
+  else if(last&&last.E.state==='no')h+=`<div class="warn" style="margin:8px 0 0"><b>Todavía no cumplís los criterios.</b> Pasarte al 9K es una decisión válida y sensata, sin culpa: cuidar las canillas también es entrenar bien.</div>`;
+  h+='</div>';
+  h+='<h2>Plan completo</h2>'+P.weeks.map(w=>`<details class="wk ${w.n===cw?'now':''}" ${w.n===cw?'open':''}><summary><span><b>Semana ${w.n}</b> <span class="mut">· ${fmtDate(w.date)}</span></span><span><span class="tag">${w.kind}</span> <b style="margin-left:4px">${w.long}</b></span></summary>${w.sessions.map(sessCard).join('')}</details>`).join('');
+  h+='<h2>Zapatillas</h2><div class="card">'+(R.shoes.length?R.shoes.map(s=>{const k=shoeKm(s.id);return `<div class="li"><div><b>${esc(s.name)}</b><div class="mut">${fmt(Math.round(k*10)/10)} km${k>=600?' · <b style="color:#b91c1c">llegó a 600 km: cambialas</b>':' · aviso a los 600 km'}</div></div><button class="ico" data-act="shoe-del" data-id="${s.id}" aria-label="Quitar">✕</button></div>`}).join(''):'<div class="mut">Agregá tus zapatillas para llevar los km de cada par.</div>')+'<button class="link" data-act="shoe-add">+ Agregar zapatilla</button></div>';
+  const ex=runLogs().filter(g=>g.extra).reverse();
+  h+='<h2>Salidas fuera del plan</h2>'+ex.map(g=>`<button class="rt" data-act="run-log" data-id="${g.id}"><span><b>${esc(g.type||'Salida')}</b><span class="mut">${fmtDate(g.date)} · ${[g.km?fmt(g.km)+' km':'',g.min?g.min+' min':'',g.dplus?g.dplus+' m+':''].filter(Boolean).join(' · ')}</span></span><span class="mut">Editar</span></button>`).join('')+'<button class="btn sec" data-act="run-log" data-id="new">+ Registrar salida extra</button>';
+  return h+runTips();
+}
+function sessInfo(id){const P=runPlan();return P.past?null:P.weeks.flatMap(w=>w.sessions).find(x=>x.id===id)}
 function sheetRunLog(id){
-  const P=runPlan();if(!P||P.past)return;
-  const ss=P.weeks.flatMap(w=>w.sessions).find(x=>x.id===id);if(!ss)return;
-  const g=S.run.log[id];
+  const isNew=id==='new',g0=isNew?{}:(S.run.log[id]||{});
+  const ss=isNew?{title:'Salida fuera del plan',day:'Extra',type:'extra'}:(sessInfo(id)||(g0.extra?{title:g0.type||'Salida extra',day:'Extra',type:'extra'}:null));
+  if(!ss)return;
+  const g=g0,p=g.pain||{},fuel=ss.type==='sun'&&ss.w>=5,f=g.fuel||{};
   openSheet(`<div class="hd"><h3>${esc(ss.title)}</h3><button class="ico" data-act="close">✕</button></div>
-  <p class="mut" style="margin-top:-6px">${ss.day} · ${fmtDate(ss.date)}</p>
-  <div class="g2"><label class="field"><span>Distancia (km)</span><input id="lk" inputmode="decimal" value="${g&&g.km?fmt(g.km):''}" placeholder="${ss.km?fmt(ss.km):'opcional'}"></label>
-  <label class="field"><span>Tiempo (min)</span><input id="lm" inputmode="numeric" value="${g&&g.min?g.min:''}" placeholder="opcional"></label></div>
-  <button class="btn" data-act="run-log-ok" data-id="${id}">${g?'Guardar cambios':'Marcar como hecha'}</button>${g?`<button class="btn red" style="margin-top:10px" data-act="run-log-del" data-id="${id}">Quitar</button>`:''}`);
+  ${ss.date?`<p class="mut" style="margin-top:-6px">${ss.day} · ${fmtDate(ss.date)}</p>`:''}
+  ${isNew?`<label class="field"><span>Tipo de salida</span><select id="lty">${['Rodaje','Cuestas','Fondo largo','Caminata de montaña','Otra'].map(t=>`<option>${t}</option>`).join('')}</select></label>`:''}
+  <label class="field"><span>Fecha</span><input type="date" id="lf" value="${g.date||today()}"></label>
+  <div class="g2"><label class="field"><span>Distancia (km)</span><input id="lk" inputmode="decimal" value="${g.km?fmt(g.km):''}" placeholder="${ss.km?fmt(ss.km):'0'}"></label>
+  <label class="field"><span>Duración (min)</span><input id="lm" inputmode="numeric" value="${g.min||''}" placeholder="${ss.min||'0'}"></label>
+  <label class="field"><span>Desnivel positivo (m+)</span><input id="ld" inputmode="numeric" value="${g.dplus||''}" placeholder="${ss.dp||'0'}"></label>
+  <label class="field"><span>Esfuerzo (1 a 10)</span><input id="le" inputmode="numeric" value="${g.effort||''}" placeholder="1–10"></label></div>
+  <div class="g2"><label class="field"><span>Terreno</span><select id="lt">${Object.entries(TERRL).map(([k,v])=>`<option value="${k}" ${g.terrain===k?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label class="field"><span>Zapatillas</span><select id="ls"><option value="">Sin elegir</option>${S.run.shoes.map(s=>`<option value="${s.id}" ${g.shoe===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>
+  <h2 style="margin-top:6px">Dolor (0 = nada, 10 = máximo)</h2>
+  <div class="g2">${PAINZ.map(z=>`<label class="field"><span>${PAINL[z]}</span><input id="pz-${z}" inputmode="numeric" value="${p[z]||''}" placeholder="0"></label>`).join('')}</div>
+  ${fuel?`<h2 style="margin-top:6px">Lo que probé hoy</h2><label class="field"><span>Comida</span><input id="fc" value="${esc(f.comida||'')}" placeholder="Ej: gel, banana, barrita"></label><label class="field"><span>Hidratación</span><input id="fh" value="${esc(f.hidra||'')}" placeholder="Ej: 500 cc de agua + sales"></label><label class="field"><span>Equipo</span><input id="fe" value="${esc(f.equipo||'')}" placeholder="Ej: chaleco, bastones, gorra"></label>`:''}
+  <button class="btn" data-act="run-log-ok" data-id="${id}">${g0.date?'Guardar cambios':'Guardar salida'}</button>${!isNew&&g0.date?`<button class="btn red" style="margin-top:10px" data-act="run-log-del" data-id="${id}">Quitar</button>`:''}`);
+}
+function sheetShoe(){
+  openSheet(`<div class="hd"><h3>Nueva zapatilla</h3><button class="ico" data-act="close">✕</button></div>
+  <label class="field"><span>Nombre / modelo</span><input id="shn" placeholder="Ej: Zapatillas trail con tacos"></label>
+  <label class="field"><span>Km que ya tiene (opcional)</span><input id="shk" inputmode="decimal" placeholder="0"></label>
+  <button class="btn" data-act="shoe-ok">Agregar</button>`);
 }
 
 /* ---------- sheets ---------- */
@@ -568,7 +658,9 @@ function parseList(t){
 
 /* ---------- acciones ---------- */
 function startWorkout(r){
-  S.active={id:uid(),routineId:r?r.id:null,name:r?r.name:'Entrenamiento libre',startedAt:Date.now(),entries:r?r.exercises.map(mkEntry):[]};
+  const entries=r?r.exercises.map(mkEntry):[];
+  if(r&&isLight(r))entries.forEach(e=>{e.sug=null;e.sets=e.sets.slice(0,2);e.sets.forEach(s=>{const k=num(s.kg);if(k)s.kg=fmt(Math.round(k*0.6*2)/2)});e.note=('LIVIANO (semanas 12–14): 2 series, cerca del 60% de tu carga, sin fallo. '+(e.note||'')).trim()});
+  S.active={id:uid(),routineId:r?r.id:null,name:r?r.name:'Entrenamiento libre',startedAt:Date.now(),entries};
   save();V.tab='hoy';render();wake();
 }
 function finishWorkout(){
@@ -658,13 +750,25 @@ function act(a,t){
       Object.assign(b,vals);save();closeSheet();render();toast('Guardado ✓');break}
     case 'b-del':if(confirm('¿Eliminar este registro?')){S.body=S.body.filter(x=>x.id!==t.dataset.id);save();closeSheet();render()}break;
     /* correr */
-    case 'run-cfg':sheetRunCfg();break;
-    case 'run-cfg-ok':{
-      const d=$('#rd').value;if(!d||d<=today()){toast('Poné una fecha futura');return}
-      S.run.race=d;S.run.level=$('#rl').value;save();closeSheet();render();break}
     case 'run-log':sheetRunLog(t.dataset.id);break;
-    case 'run-log-ok':{const km=num($('#lk').value),min=parseInt($('#lm').value)||0;S.run.log[t.dataset.id]={km:km||0,min,date:today()};save();closeSheet();render();break}
+    case 'run-log-ok':{
+      const nid=t.dataset.id==='new',id=nid?'x'+uid():t.dataset.id;
+      const cl=v=>Math.max(0,Math.min(10,parseInt(v)||0));
+      const pain={};PAINZ.forEach(z=>{pain[z]=cl($('#pz-'+z).value)});
+      const g=Object.assign({},S.run.log[id]||{},{date:$('#lf').value||today(),km:num($('#lk').value)||0,min:parseInt($('#lm').value)||0,dplus:parseInt($('#ld').value)||0,effort:cl($('#le').value),terrain:$('#lt').value,shoe:$('#ls').value,pain});
+      if($('#fc'))g.fuel={comida:$('#fc').value.trim(),hidra:$('#fh').value.trim(),equipo:$('#fe').value.trim()};
+      if(nid){g.extra=true;g.type=$('#lty').value}
+      S.run.log[id]=g;save();closeSheet();render();
+      if(g.pain.canillas>0){
+        const L=runLogs().filter(x=>x.pain),rep=L.length>1&&L[L.length-1].pain.canillas>0&&L[L.length-2].pain.canillas>0;
+        openSheet(`<div class="hd"><h3>⚠️ Dolor de canilla</h3><button class="ico" data-act="close">✕</button></div><div class="warn alarm" style="font-size:16px"><b>Cortá la salida, caminá y no avances de semana.</b></div>${rep?'<p>El dolor se repitió en 2 salidas seguidas: consultá a un kinesiólogo deportivo antes de seguir sumando carga.</p>':''}<button class="btn" data-act="close">Entendido</button>`);
+      }else if(g.shoe&&shoeKm(g.shoe)>=600)toast('Esas zapatillas llegaron a 600 km: cambialas');
+      break}
     case 'run-log-del':delete S.run.log[t.dataset.id];save();closeSheet();render();break;
+    case 'todo':S.run.todo[t.dataset.k]=!S.run.todo[t.dataset.k];save();render();break;
+    case 'shoe-add':sheetShoe();break;
+    case 'shoe-ok':{const n=$('#shn').value.trim();if(!n){toast('Poné un nombre');return}S.run.shoes.push({id:uid(),name:n,km0:num($('#shk').value)||0});save();closeSheet();render();break}
+    case 'shoe-del':if(confirm('¿Quitar esta zapatilla de la lista?')){S.run.shoes=S.run.shoes.filter(x=>x.id!==t.dataset.id);save();render()}break;
     /* respaldo */
     case 'exp':exportData();break;
     case 'imp':$('#imp').click();break;
