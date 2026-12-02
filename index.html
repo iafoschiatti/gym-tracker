@@ -85,6 +85,18 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .tip summary{padding:12px 0;color:var(--ink)}
 .tip p,.tip li{font-size:14.5px;margin:6px 0}
 .tip ul{padding-left:18px;margin:4px 0 10px}
+.tm{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 24px);background:#1c1c21}
+.tm.trote{background:linear-gradient(160deg,#3f4d22,#7a8c4e)}
+.tm.camina{background:linear-gradient(160deg,#a8480a,#e08a2c)}
+.tm.fin{background:linear-gradient(160deg,#126b34,#22a455)}
+.tmt{opacity:.85;font-size:15px;font-weight:600}
+.tmp{font-size:52px;font-weight:900;letter-spacing:1px}
+.tmc{font-size:116px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.tmn{font-size:18px;opacity:.9;min-height:24px}
+.tmb{width:100%;max-width:340px;height:10px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-top:10px}
+.tmb i{display:block;height:100%;background:#fff;border-radius:99px;width:0}
+.tmx{display:flex;gap:12px;margin-top:26px;width:100%;max-width:340px}
+.tmx button{flex:1;border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:800;background:rgba(255,255,255,.2);color:#fff}
 .warn.alarm{background:#fde8e8;color:#8a1c1c}
 .sess.opt{border:1.5px dashed #d8d4c8;box-shadow:none}
 .warn{background:#f4efe1;color:#6b5a22;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:10px}
@@ -488,7 +500,7 @@ function runPlan(){
       ses.push(mk({id:w+'b',type:'thu',date:ymd(addD(d0,3)),day:'Jueves',title:'Activación',desc:'20 min muy suaves + 3 progresivos de 20 segundos. Dejá todo listo: chaleco con agua, comida, campera, gorra y zapatillas. DNI y certificado médico a mano.'}));
       ses.push(mk({id:w+'c',type:'race',date:RACE,day:'Día de carrera',title:'🏁 CARRERA 25 K',km:25.6,desc:"Largada 9:00. Pasá por el km 10 antes de las 13:00 (corte de 4 h): subí caminando fuerte. Alterná 9' trote / 1' camina en lo plano. Hay hidratación en el km 10 y en el 20: llevá agua y comida para cada tramo. La bajada final es empinada: pasos cortos y cuidá las canillas."}));
     }else{
-      ses.push(mk({id:w+'a',type:'tue',date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',desc:`${hm(c.t)} en ${TERR(w)}. Alterná ${c.ti}' trote + 1' camina, a ritmo conversacional (que puedas hablar).${contTxt(w)}`}));
+      ses.push(mk({id:w+'a',type:'tue',date:ymd(addD(d0,1)),day:'Martes',title:'Rodaje suave',ti:c.ti,tot:c.t,desc:`${hm(c.t)} en ${TERR(w)}. Alterná ${c.ti}' trote + 1' camina, a ritmo conversacional (que puedas hablar).${contTxt(w)}`}));
       ses.push(mk({id:w+'b',type:'thu',date:ymd(addD(d0,3)),day:'Jueves',title:'Cuestas',desc:`Calentá 10 min alternando ${c.ti}' trote + 1' camina. Hacé ${c.n} subidas de 1 min en la barda (${kind==='afinado'?'suaves, sin forzar':'subí fuerte, caminando o trotando según te sientas'}) y bajá siempre caminando. Cerrá con 10 min suaves.`}));
       if(c.sat)ses.push(mk({id:w+'s',type:'sat',opt:true,date:ymd(addD(d0,5)),day:'Sábado',title:'Caminata de montaña',min:c.sat[0],dp:c.sat[1],desc:`${hm(c.sat[0])} caminando fuerte con ${c.sat[1]} m+. Sin correr. Solo si no tenés ningún dolor.`}));
       let sd;
@@ -504,7 +516,7 @@ function runPlan(){
         sd+=' Probá comida e hidratación cada 30–40 min y anotá qué probaste.';
       }
       if([5,7,10].includes(w))sd+=' Esta semana cambia el intervalo del fondo: estrenalo con calma.';
-      ses.push(mk({id:w+'c',type:'sun',date:ymd(addD(d0,6)),day:'Domingo',title:'Fondo largo',km:c.sk||0,min:c.sm||0,dp:c.sd||0,desc:sd}));
+      ses.push(mk({id:w+'c',type:'sun',date:ymd(addD(d0,6)),day:'Domingo',title:'Fondo largo',ti:c.si,tot:c.sm||Math.round(c.sk*8),km:c.sk||0,min:c.sm||0,dp:c.sd||0,desc:sd}));
     }
     ses.sort((a,b)=>a.date.localeCompare(b.date));
     weeks.push({n:w,kind,date:ymd(d0),sessions:ses,long:c.sk?c.sk+' km':c.sm?hm(c.sm):'25 K'});
@@ -546,7 +558,7 @@ const sessCard=s=>{
   const g=S.run.log[s.id];
   const det=g?[g.km?fmt(g.km)+' km':'',g.min?g.min+' min':'',g.dplus?g.dplus+' m+':'',g.effort?'esfuerzo '+g.effort+'/10':'',g.terrain?TERRL[g.terrain]:''].filter(Boolean).join(' · '):'';
   const pn=g&&g.pain?PAINZ.filter(z=>g.pain[z]>0).map(z=>PAINL[z].toLowerCase()+' '+g.pain[z]).join(', '):'';
-  return `<div class="card sess ${g?'ok':''} ${s.opt?'opt':''}"><div class="exh"><div><div class="mut">${s.day} · ${fmtDate(s.date)} ${s.opt?'<span class="tag">opcional</span>':''}</div><h3>${esc(s.title)}</h3></div><button class="ck2 ${g?'on':''}" data-act="run-log" data-id="${s.id}" aria-label="Registrar salida">✓</button></div><p style="margin:8px 0 0;font-size:15px">${esc(s.desc)}</p>${g?`<div class="last">Hecha${det?': '+esc(det):''}${pn?'<br><b style="color:#b91c1c">Dolor: '+esc(pn)+'</b>':''}</div>`:''}</div>`;
+  return `<div class="card sess ${g?'ok':''} ${s.opt?'opt':''}"><div class="exh"><div><div class="mut">${s.day} · ${fmtDate(s.date)} ${s.opt?'<span class="tag">opcional</span>':''}</div><h3>${esc(s.title)}</h3></div><button class="ck2 ${g?'on':''}" data-act="run-log" data-id="${s.id}" aria-label="Registrar salida">✓</button></div><p style="margin:8px 0 0;font-size:15px">${esc(s.desc)}</p>${s.ti?`<button class="link" data-act="tm-open" data-ti="${s.ti}" data-tot="${s.tot}" data-sid="${s.id}">⏱ Iniciar temporizador</button>`:''}${g?`<div class="last">Hecha${det?': '+esc(det):''}${pn?'<br><b style="color:#b91c1c">Dolor: '+esc(pn)+'</b>':''}</div>`:''}</div>`;
 };
 function runTips(){return `<h2>Guía</h2>
 <details class="tip"><summary><b>Datos clave del reglamento</b></summary><ul><li>Largada <b>sábado 6/03/2027, 9:00</b>, en el centro de Huinganco.</li><li><b>Corte: 4:00 h en el puesto 1 (km 10).</b> Tenés que pasar antes de las 13:00.</li><li>Hidratación solo en el <b>km 10 y el km 20</b>. No se puede recibir ayuda externa.</li><li>Obligatorio: remera oficial con el dorsal visible. Para acreditarte: <b>DNI físico y certificado médico</b>.</li><li>Sugerido: chaleco con 500 cc o más, bastones, campera rompeviento, gorra, gafas, guantes, manta térmica, buff y kit de primeros auxilios.</li><li>Inscripciones cierran el <b>lunes 01/02/2027, 23:59</b>. El pago no se reembolsa ni se transfiere.</li></ul></details>
@@ -574,6 +586,8 @@ function vRun(){
     return `<div class="li"><div><b>${esc(x.t)}</b><div class="mut">${esc(x.n)} · ${fmtDate(x.due)} · ${when}</div></div><button class="ck2 ${on?'on':''}" data-act="todo" data-k="${x.k}" aria-label="Marcar">✓</button></div>`}).join('')+'</div>';
   if(pend.some(x=>['medico','kine','zapas'].includes(x.k))&&cw>=4)pH+='<div class="warn">Antes de empezar con la barda (semana 5, 28/12) necesitás el certificado médico, la consulta con el kinesiólogo y las zapatillas con tacos. Sin eso, no avances.</div>';
   const cur=P.weeks[Math.min(14,Math.max(1,cw))-1];
+  const t0=cur.sessions.find(x=>x.ti)||{ti:3,tot:30};
+  h+=`<button class="btn sec" style="margin-bottom:6px" data-act="tm-open" data-ti="${t0.ti}" data-tot="${t0.tot}" data-sid="">⏱ Temporizador de trote / caminata</button>`;
   if(cw<1)h+=`<h2>Todavía no arranca</h2><div class="card">El plan empieza el ${fmtDate(PLAN_START,true)}.</div>`;
   else h+=`<h2>Esta semana · ${cw} de 14 <span class="tag" style="margin-left:6px">${cur.kind}</span></h2>`+cur.sessions.map(sessCard).join('');
   h+=pH;
@@ -619,6 +633,89 @@ function sheetShoe(){
   <label class="field"><span>Nombre / modelo</span><input id="shn" placeholder="Ej: Zapatillas trail con tacos"></label>
   <label class="field"><span>Km que ya tiene (opcional)</span><input id="shk" inputmode="decimal" placeholder="0"></label>
   <button class="btn" data-act="shoe-ok">Agregar</button>`);
+}
+
+/* ---------- Temporizador trote / caminata ---------- */
+let TM=null,tmIv=null,tmWl=null;
+function tmBuild(troteS,caminaS,totalS){
+  const sr=8000,lead=5,N=Math.ceil((lead+totalS+4)*sr),buf=new Uint8Array(44+N).fill(128),dv=new DataView(buf.buffer);
+  const wr=(o,s)=>{for(let i=0;i<s.length;i++)buf[o+i]=s.charCodeAt(i)};
+  wr(0,'RIFF');dv.setUint32(4,36+N,true);wr(8,'WAVE');wr(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);wr(36,'data');dv.setUint32(40,N,true);
+  const tone=(f,t0,d,v)=>{const a=Math.floor(t0*sr),n=Math.floor(d*sr);for(let i=0;i<n&&a+i<N;i++){const e=Math.min(1,i/(.01*sr),(n-i)/(.04*sr));const k=44+a+i;buf[k]=Math.max(0,Math.min(255,buf[k]+Math.round(Math.sin(2*Math.PI*f*i/sr)*e*v*120)))}};
+  const goJog=t=>{tone(784,t,.14,1);tone(988,t+.2,.14,1);tone(1319,t+.4,.4,1)};
+  const goWalk=t=>{tone(523,t,.55,1);tone(392,t+.7,.7,1)};
+  const tick=t=>tone(620,t,.09,.9);
+  [lead-3,lead-2,lead-1].forEach(tick);
+  const segs=[];let t=0,i=0;
+  while(t<totalS-0.5){
+    const type=i%2===0?'trote':'camina',len=type==='trote'?troteS:caminaS,d=Math.min(len,totalS-t);
+    segs.push({type,s:t,e:t+d});
+    (type==='trote'?goJog:goWalk)(lead+t);
+    if(t+d<totalS-0.5&&d>=15)[3,2,1].forEach(k=>tick(lead+t+d-k));
+    t+=d;i++;
+  }
+  [784,988,1319,1568].forEach((f,k)=>tone(f,lead+totalS+k*.22,.3,1));
+  return{url:URL.createObjectURL(new Blob([buf],{type:'audio/wav'})),segs,lead,total:totalS};
+}
+function sheetTimer(ti,tot,sid){
+  openSheet(`<div class="hd"><h3>⏱ Temporizador</h3><button class="ico" data-act="close">✕</button></div>
+  <div class="g2"><label class="field"><span>Trote (min)</span><input id="tt" inputmode="decimal" value="${ti}"></label><label class="field"><span>Caminata (min)</span><input id="tc" inputmode="decimal" value="1"></label></div>
+  <label class="field"><span>Duración total (min)</span><input id="tT" inputmode="numeric" value="${tot}"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:15px"><input type="checkbox" id="tk"> Mantener la pantalla encendida</label>
+  <div class="warn" style="background:#eef1e2;color:#3d4a22"><b>Cómo usarlo:</b> tocá Iniciar, bloqueá la pantalla y guardá el celu con los auriculares puestos.<br>• 3 bips cortos = en 3 segundos cambia.<br>• Sonido que sube (bi‑bi‑biip) = <b>a trotar</b>.<br>• Sonido grave y largo que baja = <b>a caminar</b>.<br>• 4 notas al final = terminaste.</div>
+  <button class="btn" data-act="tm-start" data-sid="${sid||''}">▶ Iniciar</button><button class="btn gray" style="margin-top:10px" data-act="tm-demo">Probar el sonido</button>
+  <p class="mut">Subí el volumen del celu antes de salir. Probalo 2 minutos con la pantalla bloqueada antes de tu primera salida.</p>`);
+}
+function tmStart(sid){
+  const tr=Math.max(.5,num($('#tt').value)||3),ca=Math.max(.25,num($('#tc').value)||1),to=Math.min(180,Math.max(1,num($('#tT').value)||20)),keep=$('#tk').checked;
+  tmStop(true);
+  const T=tmBuild(Math.round(tr*60),Math.round(ca*60),Math.round(to*60));
+  const a=new Audio();a.src=T.url;a.preload='auto';
+  TM={a,T,total:T.total,trote:tr,keep,sid,paused:false,done:false};
+  closeSheet();tmUI();
+  a.play().catch(()=>{toast('No se pudo reproducir. Tocá Pausa y Reanudar.')});
+  tmIv=setInterval(tmTick,250);
+  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Trote / caminata',artist:'Gym'});navigator.mediaSession.setActionHandler('play',()=>tmPause(false));navigator.mediaSession.setActionHandler('pause',()=>tmPause(true))}}catch(e){}
+  if(keep&&'wakeLock' in navigator)navigator.wakeLock.request('screen').then(w=>{tmWl=w}).catch(()=>{});
+}
+function tmUI(){
+  let el=$('#tm');if(!el){el=document.createElement('div');el.id='tm';document.body.appendChild(el)}
+  el.className='tm pre';
+  el.innerHTML=`<div class="tmt" id="tmt"></div><div class="tmp" id="tmp">Preparate</div><div class="tmc" id="tmc">5</div><div class="tmn" id="tmn"></div><div class="tmb"><i id="tmb"></i></div><div class="tmx"><button data-act="tm-pause" id="tmpb">Pausa</button><button data-act="tm-stop">Terminar</button></div>`;
+  document.body.classList.add('lock');tmTick();
+}
+function tmTick(){
+  if(!TM)return;
+  const T=TM.T,pos=TM.a.currentTime-T.lead,tot=TM.total,el=$('#tm');if(!el)return;
+  let cls,ph,clk,nx,pct;
+  if(TM.a.ended||pos>=tot){cls='fin';ph='¡Terminaste!';clk=mmss(tot);nx='Registrá la salida con ✓ en Correr';pct=100;TM.done=true}
+  else if(pos<0){cls='pre';ph='Preparate';clk=String(Math.ceil(-pos));nx='Arranca con '+fmt(TM.trote)+' min de trote';pct=0}
+  else{
+    let k=T.segs.findIndex(x=>pos>=x.s&&pos<x.e);if(k<0)k=T.segs.length-1;
+    const s=T.segs[k],n=T.segs[k+1];
+    cls=s.type;ph=s.type==='trote'?'TROTÁ':'CAMINÁ';clk=mmss(Math.ceil(s.e-pos));
+    nx=n?'Sigue: '+(n.type==='trote'?'trote':'caminata')+' de '+mmss(n.e-n.s):'Último tramo';pct=pos/tot*100;
+  }
+  el.className='tm '+cls;
+  $('#tmp').textContent=ph;$('#tmc').textContent=clk;$('#tmn').textContent=nx;$('#tmb').style.width=Math.min(100,pct)+'%';
+  $('#tmt').textContent='Total '+mmss(Math.max(0,Math.floor(Math.min(pos,tot))))+' / '+mmss(tot);
+  $('#tmpb').textContent=TM.a.paused&&!TM.done?'Reanudar':'Pausa';
+}
+function tmPause(forcePause){
+  if(!TM)return;
+  if(forcePause===true||!TM.a.paused){TM.a.pause()}else{TM.a.play().catch(()=>{})}
+  tmTick();
+}
+function tmStop(silent){
+  clearInterval(tmIv);tmIv=null;
+  if(TM){const done=TM.done;try{TM.a.pause();URL.revokeObjectURL(TM.T.url)}catch(e){}TM=null;if(!silent&&done)toast('¡Sesión completa! Registrala con ✓')}
+  try{tmWl&&tmWl.release();tmWl=null}catch(e){}
+  const el=$('#tm');if(el)el.remove();
+  if(!$('#sheet').classList.contains('on'))document.body.classList.remove('lock');
+}
+function tmDemo(){
+  const T=tmBuild(4,4,12),a=new Audio();a.src=T.url;a.play().catch(()=>toast('No se pudo reproducir'));
+  a.addEventListener('ended',()=>URL.revokeObjectURL(T.url));toast('Sonando: ~17 segundos de prueba');
 }
 
 /* ---------- sheets ---------- */
@@ -777,6 +874,12 @@ function act(a,t){
     case 'shoe-add':sheetShoe();break;
     case 'shoe-ok':{const n=$('#shn').value.trim();if(!n){toast('Poné un nombre');return}S.run.shoes.push({id:uid(),name:n,km0:num($('#shk').value)||0});save();closeSheet();render();break}
     case 'shoe-del':if(confirm('¿Quitar esta zapatilla de la lista?')){S.run.shoes=S.run.shoes.filter(x=>x.id!==t.dataset.id);save();render()}break;
+    /* temporizador */
+    case 'tm-open':sheetTimer(t.dataset.ti,t.dataset.tot,t.dataset.sid);break;
+    case 'tm-start':tmStart(t.dataset.sid);break;
+    case 'tm-pause':tmPause();break;
+    case 'tm-stop':tmStop();break;
+    case 'tm-demo':tmDemo();break;
     /* respaldo */
     case 'exp':exportData();break;
     case 'imp':$('#imp').click();break;
