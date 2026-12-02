@@ -157,7 +157,7 @@ const norm=s=>String(s).trim().toLowerCase();
 
 /* ---------- estado ---------- */
 const KEY='gym_tracker_v1';
-const def=()=>({routines:[],sessions:[],body:[],settings:{rest:90},active:null,run:{race:'',level:'nuevo',log:{}}});
+const def=()=>({routines:[],sessions:[],body:[],settings:{rest:90},active:null,run:{race:'',level:'inicial',log:{}}});
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&typeof j==='object')return Object.assign(def(),j,{settings:Object.assign({rest:90},j.settings)})}catch(e){}return def()}
 const X=(name,t,o)=>Object.assign({name,targets:t,step:2.5,bw:false,note:''},o||{});
 const W=(name,t)=>X(name,t,{bw:true});
@@ -176,6 +176,7 @@ if(S.planVer!==2){
   if(S.routines.length===4&&old.every((n,i)=>S.routines[i].name===n)){S.routinesBackup=S.routines;S.routines=mkPlan()}
   S.planVer=2;save();
 }
+if(!S.runSeed){if(!S.run.race){S.run.race='2027-03-06';S.run.level='inicial'}S.runSeed=true;save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar')}}
 const V={tab:'hoy',prog:'ej',metric:'peso'};
 
@@ -431,7 +432,7 @@ function sheetBody(id){
 
 /* --- CORRER (trail 25K) --- */
 const RUN_PEAK=18,DAY=864e5;
-const LV={nuevo:{l:'Recién arranco (casi no corro)',L0:4,m0:20,pace:8.5},bajo:{l:'Corro unos 10 min seguidos',L0:6,m0:25,pace:7.5},medio:{l:'Corro unos 30 min seguidos',L0:8,m0:30,pace:6.5}};
+const LV={nuevo:{l:'Recién arranco (casi no corro)',L0:4,m0:20,pace:8.5},inicial:{l:'Corro 1 km seguido (6–7 min) y freno',L0:5,m0:22,pace:8},bajo:{l:'Corro unos 10 min seguidos',L0:6,m0:25,pace:7.5},medio:{l:'Corro unos 30 min seguidos',L0:8,m0:30,pace:6.5}};
 const monOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -439,6 +440,7 @@ const hm=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+' h '+pad(m%60)+' min
 function pat(t,long){
   const lv=S.run.level,tt=long&&lv!=='medio'?Math.min(1,t+.2):t;
   const T={nuevo:[[.15,"1' trote + 2' camina"],[.3,"2' trote + 2' camina"],[.45,"3' trote + 1' camina"],[.6,"5' trote + 1' camina"],[.8,"8' trote + 1' camina"],[9,"10' trote + 1' camina"]],
+    inicial:[[.25,"3' trote + 1' camina"],[.5,"5' trote + 1' camina"],[.75,"8' trote + 1' camina"],[9,"10' trote + 1' camina"]],
     bajo:[[.2,"4' trote + 1' camina"],[.45,"6' trote + 1' camina"],[.7,"9' trote + 1' camina"],[9,"trote continuo y caminá las subidas"]],
     medio:[[.3,"trote continuo suave"],[9,"trote continuo y caminá las subidas empinadas"]]}[lv]||[[9,"trote suave"]];
   return 'Alterná '+T.find(x=>tt<x[0])[1].replace(/^trote/,'trote');
