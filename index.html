@@ -95,6 +95,13 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .tmn{font-size:18px;opacity:.9;min-height:24px}
 .tmb{width:100%;max-width:340px;height:10px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-top:10px}
 .tmb i{display:block;height:100%;background:#fff;border-radius:99px;width:0}
+.tm.mus{background:#000}
+.tm.mus.trote .tmp,.tm.mus.trote .tmc{color:#b6e36a}
+.tm.mus.camina .tmp,.tm.mus.camina .tmc{color:#ffae5c}
+.tm.mus.fin .tmp,.tm.mus.fin .tmc{color:#5ee08a}
+.tm.mus .tmb i{background:#b6e36a}.tm.mus.camina .tmb i{background:#ffae5c}
+.tm.mus .tmx button{background:#222;color:#ddd;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tm .tmx button.holding{background:#555!important;transition:background 1s linear}
 .tmx{display:flex;gap:12px;margin-top:26px;width:100%;max-width:340px}
 .tmx button{flex:1;border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:800;background:rgba(255,255,255,.2);color:#fff}
 .warn.alarm{background:#fde8e8;color:#8a1c1c}
@@ -661,17 +668,20 @@ function sheetTimer(ti,tot,sid){
   openSheet(`<div class="hd"><h3>⏱ Temporizador</h3><button class="ico" data-act="close">✕</button></div>
   <div class="g2"><label class="field"><span>Trote (min)</span><input id="tt" inputmode="decimal" value="${ti}"></label><label class="field"><span>Caminata (min)</span><input id="tc" inputmode="decimal" value="1"></label></div>
   <label class="field"><span>Duración total (min)</span><input id="tT" inputmode="numeric" value="${tot}"></label>
-  <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:15px"><input type="checkbox" id="tk"> Mantener la pantalla encendida</label>
-  <div class="warn" style="background:#eef1e2;color:#3d4a22"><b>Cómo usarlo:</b> tocá Iniciar, bloqueá la pantalla y guardá el celu con los auriculares puestos.<br>• 3 bips cortos = en 3 segundos cambia.<br>• Sonido que sube (bi‑bi‑biip) = <b>a trotar</b>.<br>• Sonido grave y largo que baja = <b>a caminar</b>.<br>• 4 notas al final = terminaste.</div>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;font-size:15px"><input type="checkbox" id="tmu" ${S.settings.tmMusic?'checked':''} style="margin-top:4px"> <span><b>Escucho música</b> mientras corro<br><span class="mut" style="font-size:13px">Los avisos se mezclan con tu música. La pantalla queda encendida (en negro, gasta poco) y los botones se activan manteniéndolos apretados 1 segundo, para que no se toquen en el bolsillo.</span></span></label>
+  <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:15px"><input type="checkbox" id="tk"> Mantener la pantalla encendida (sin música)</label>
+  <div class="warn" style="background:#eef1e2;color:#3d4a22"><b>Cómo usarlo:</b> tocá Iniciar y guardá el celu con los auriculares puestos. Sin música podés bloquear la pantalla; con música dejala encendida.<br>• 3 bips cortos = en 3 segundos cambia.<br>• Sonido que sube (bi‑bi‑biip) = <b>a trotar</b>.<br>• Sonido grave y largo que baja = <b>a caminar</b>.<br>• 4 notas al final = terminaste.</div>
   <button class="btn" data-act="tm-start" data-sid="${sid||''}">▶ Iniciar</button><button class="btn gray" style="margin-top:10px" data-act="tm-demo">Probar el sonido</button>
   <p class="mut">Subí el volumen del celu antes de salir. Probalo 2 minutos con la pantalla bloqueada antes de tu primera salida.</p>`);
 }
 function tmStart(sid){
-  const tr=Math.max(.5,num($('#tt').value)||3),ca=Math.max(.25,num($('#tc').value)||1),to=Math.min(180,Math.max(1,num($('#tT').value)||20)),keep=$('#tk').checked;
+  const tr=Math.max(.5,num($('#tt').value)||3),ca=Math.max(.25,num($('#tc').value)||1),to=Math.min(180,Math.max(1,num($('#tT').value)||20)),music=$('#tmu').checked,keep=music||$('#tk').checked;
+  S.settings.tmMusic=music;save();
   tmStop(true);
+  try{if(navigator.audioSession)navigator.audioSession.type=music?'ambient':'playback';else if(music)toast('Este iOS no permite mezclar con música desde la app')}catch(e){}
   const T=tmBuild(Math.round(tr*60),Math.round(ca*60),Math.round(to*60));
   const a=new Audio();a.src=T.url;a.preload='auto';
-  TM={a,T,total:T.total,trote:tr,keep,sid,paused:false,done:false};
+  TM={a,T,total:T.total,trote:tr,keep,music,sid,paused:false,done:false};
   closeSheet();tmUI();
   a.play().catch(()=>{toast('No se pudo reproducir. Tocá Pausa y Reanudar.')});
   tmIv=setInterval(tmTick,250);
@@ -681,7 +691,7 @@ function tmStart(sid){
 function tmUI(){
   let el=$('#tm');if(!el){el=document.createElement('div');el.id='tm';document.body.appendChild(el)}
   el.className='tm pre';
-  el.innerHTML=`<div class="tmt" id="tmt"></div><div class="tmp" id="tmp">Preparate</div><div class="tmc" id="tmc">5</div><div class="tmn" id="tmn"></div><div class="tmb"><i id="tmb"></i></div><div class="tmx"><button data-act="tm-pause" id="tmpb">Pausa</button><button data-act="tm-stop">Terminar</button></div>`;
+  el.innerHTML=`<div class="tmt" id="tmt"></div><div class="tmp" id="tmp">Preparate</div><div class="tmc" id="tmc">5</div><div class="tmn" id="tmn"></div><div class="tmb"><i id="tmb"></i></div><div class="tmx">${TM.music?'<button data-hold="tm-pause" id="tmpb">Pausa</button><button data-hold="tm-stop">Terminar</button>':'<button data-act="tm-pause" id="tmpb">Pausa</button><button data-act="tm-stop">Terminar</button>'}</div>${TM.music?'<div class="tmn" style="font-size:14px;opacity:.6">Mantené apretado 1 segundo para usar los botones</div>':''}`;
   document.body.classList.add('lock');tmTick();
 }
 function tmTick(){
@@ -696,10 +706,10 @@ function tmTick(){
     cls=s.type;ph=s.type==='trote'?'TROTÁ':'CAMINÁ';clk=mmss(Math.ceil(s.e-pos));
     nx=n?'Sigue: '+(n.type==='trote'?'trote':'caminata')+' de '+mmss(n.e-n.s):'Último tramo';pct=pos/tot*100;
   }
-  el.className='tm '+cls;
+  el.className='tm '+cls+(TM.music?' mus':'');
   $('#tmp').textContent=ph;$('#tmc').textContent=clk;$('#tmn').textContent=nx;$('#tmb').style.width=Math.min(100,pct)+'%';
   $('#tmt').textContent='Total '+mmss(Math.max(0,Math.floor(Math.min(pos,tot))))+' / '+mmss(tot);
-  $('#tmpb').textContent=TM.a.paused&&!TM.done?'Reanudar':'Pausa';
+  $('#tmpb').textContent=(TM.music?'Mantené: ':'')+(TM.a.paused&&!TM.done?'Reanudar':'Pausa');
 }
 function tmPause(forcePause){
   if(!TM)return;
@@ -710,9 +720,13 @@ function tmStop(silent){
   clearInterval(tmIv);tmIv=null;
   if(TM){const done=TM.done;try{TM.a.pause();URL.revokeObjectURL(TM.T.url)}catch(e){}TM=null;if(!silent&&done)toast('¡Sesión completa! Registrala con ✓')}
   try{tmWl&&tmWl.release();tmWl=null}catch(e){}
+  try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}
   const el=$('#tm');if(el)el.remove();
   if(!$('#sheet').classList.contains('on'))document.body.classList.remove('lock');
 }
+let holdT=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-hold]');if(!b)return;b.classList.add('holding');holdT=setTimeout(()=>{b.classList.remove('holding');act(b.dataset.hold,b)},1000)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev,()=>{clearTimeout(holdT);document.querySelectorAll('.holding').forEach(x=>x.classList.remove('holding'))},true));
 function tmDemo(){
   const T=tmBuild(4,4,12),a=new Audio();a.src=T.url;a.play().catch(()=>toast('No se pudo reproducir'));
   a.addEventListener('ended',()=>URL.revokeObjectURL(T.url));toast('Sonando: ~17 segundos de prueba');
