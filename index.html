@@ -641,6 +641,7 @@ function vRun(){
     const when=on?'listo':dl<0?`<b style="color:#b91c1c">vencido hace ${-dl} días</b>`:dl<=14?`<b style="color:#b45309">faltan ${dl} días</b>`:`faltan ${dl} días`;
     return `<div class="li"><div><b>${esc(x.t)}</b><div class="mut">${esc(x.n)} · ${fmtDate(x.due)} · ${when}</div></div><button class="ck2 ${on?'on':''}" data-act="todo" data-k="${x.k}" aria-label="Marcar">✓</button></div>`}).join('')+'</div>';
   if(pend.some(x=>['medico','kine','zapas'].includes(x.k))&&cw>=4)pH+='<div class="warn">Antes de empezar con la barda (semana 5, 28/12) necesitás el certificado médico, la consulta con el kinesiólogo y las zapatillas con tacos. Sin eso, no avances.</div>';
+  h+=outingsCard();
   const cur=P.weeks[Math.min(14,Math.max(1,cw))-1];
   const t0=cur.sessions.find(x=>x.ti)||{ti:3,tot:30};
   h+=`<button class="btn sec" style="margin-bottom:6px" data-act="tm-open" data-ti="${t0.ti}" data-tot="${t0.tot}" data-sid="">⏱ Temporizador de trote / caminata</button>`;
@@ -660,8 +661,6 @@ function vRun(){
   h+='</div>';
   h+='<h2>Plan completo</h2>'+P.weeks.map(w=>`<details class="wk ${w.n===cw?'now':''}" ${w.n===cw?'open':''}><summary><span><b>Semana ${w.n}</b> <span class="mut">· ${fmtDate(w.date)}</span></span><span><span class="tag">${w.kind}</span> <b style="margin-left:4px">${w.long}</b></span></summary>${w.sessions.map(sessCard).join('')}</details>`).join('');
   h+='<h2>Zapatillas</h2><div class="card">'+(R.shoes.length?R.shoes.map(s=>{const k=shoeKm(s.id);return `<div class="li"><div><b>${esc(s.name)}</b><div class="mut">${fmt(Math.round(k*10)/10)} km${k>=600?' · <b style="color:#b91c1c">llegó a 600 km: cambialas</b>':' · aviso a los 600 km'}</div></div><button class="ico" data-act="shoe-del" data-id="${s.id}" aria-label="Quitar">✕</button></div>`}).join(''):'<div class="mut">Agregá tus zapatillas para llevar los km de cada par.</div>')+'<button class="link" data-act="shoe-add">+ Agregar zapatilla</button></div>';
-  const ex=runLogs().filter(g=>g.extra).reverse();
-  h+='<h2>Salidas fuera del plan</h2>'+ex.map(g=>`<button class="rt" data-act="run-log" data-id="${g.id}"><span><b>${esc(g.type||'Salida')}</b><span class="mut">${fmtDate(g.date)} · ${[g.km?fmt(g.km)+' km':'',g.min?g.min+' min':'',g.dplus?g.dplus+' m+':''].filter(Boolean).join(' · ')}</span></span><span class="mut">Editar</span></button>`).join('')+'<button class="btn sec" data-act="run-log" data-id="new">+ Registrar salida extra</button>';
   return h+runTips();
 }
 function sessInfo(id){const P=runPlan();return P.past?null:P.weeks.flatMap(w=>w.sessions).find(x=>x.id===id)}
@@ -829,10 +828,29 @@ function semCard(){
   return `<div class="card"><div class="sem"><i class="dot ${s.c}"></i><div><b style="font-size:18px">${esc(s.title)}</b>${s.why.length?`<ul>${s.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.tip?`<p style="margin:8px 0 0;font-size:14.5px">${esc(s.tip)}</p>`:''}</div></div>
   ${s.c==='n'?'':`<details class="tip" style="margin:10px 0 0;padding:0"><summary>Cómo se calcula</summary><ul><li><b>Rojo:</b> dolor de canillas en los últimos 7 días, dolor de 4/10 o más en otra zona, o carga semanal 15% mayor que la de las 2 semanas anteriores.</li><li><b>Amarillo:</b> dolor leve en otra zona, esfuerzo promedio de 8 o más, o carga 10–15% mayor.</li><li><b>Verde:</b> nada de lo anterior.</li><li>La carga cuenta km (o minutos ÷ 8 si no cargaste km). Las caminatas de montaña no suman.</li></ul></details>`}</div>`;
 }
+const outTitle=g=>g.extra?(g.type||'Salida extra'):g.id==='14c'?'Carrera':({a:'Rodaje suave',b:'Cuestas',c:'Fondo largo',s:'Caminata de montaña'}[g.id.slice(-1)]||'Salida');
+function outRow(g){
+  const pace=g.km>0&&g.min>0?pc(g.min/g.km)+' /km':'';
+  const pn=g.pain&&PAINZ.some(z=>(g.pain[z]||0)>0);
+  return `<button class="rt" data-act="run-log" data-id="${g.id}" style="padding:12px 14px;margin-bottom:8px"><span><b style="font-size:16px">${esc(outTitle(g))}${g.extra?' <span class="tag">extra</span>':''}</b><span class="mut">${fmtDate(g.date)} · ${[g.km?fmt(g.km)+' km':'',g.min?g.min+' min':'',pace,g.dplus?g.dplus+' m+':''].filter(Boolean).join(' · ')}${pn?' · <b style="color:#b91c1c">con dolor</b>':''}</span></span><span class="mut">Editar</span></button>`;
+}
+function outingsCard(){
+  const L=runLogs(),km=L.reduce((a,g)=>a+(g.km||0),0),min=L.reduce((a,g)=>a+(g.min||0),0),dp=L.reduce((a,g)=>a+(g.dplus||0),0);
+  const ws=weekStart(),we=ymd(addD(dObj(ws),6)),wk=L.filter(g=>g.date>=ws&&g.date<=we),wkKm=wk.reduce((a,g)=>a+(g.km||0),0);
+  const rec=[...L].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  const r=n=>Math.round(n*10)/10;
+  let h=`<h2>Mis salidas</h2><div class="stats"><div class="stat"><b>${fmt(r(km))}</b><span>km en total</span></div><div class="stat"><b>${L.length}</b><span>salidas</span></div><div class="stat"><b>${fmt(r(wkKm))}</b><span>km esta semana</span></div></div>
+  <div class="mut" style="margin:-4px 4px 10px">${Math.round(dp).toLocaleString('es-AR')} m+ acumulados · ${hm(min)} en movimiento · ${wk.length} ${wk.length===1?'salida':'salidas'} esta semana</div>`;
+  if(!L.length)h+='<div class="card mut">Cuando registres tu primera salida va a aparecer acá.</div>';
+  h+=rec.slice(0,5).map(outRow).join('');
+  if(rec.length>5)h+=`<details class="tip" id="runs" ${V.runsOpen?'open':''}><summary>Ver las ${rec.length-5} anteriores</summary>${rec.slice(5).map(outRow).join('')}</details>`;
+  h+=`<button class="btn sec" data-act="run-log" data-id="new" style="margin-top:6px">+ Registrar salida extra</button>`;
+  return h;
+}
 function semHoy(){
   const P=runPlan();if(P.past||P.cw<1)return '';
   const s=semaforo();
-  return `<button class="rt" data-act="tab" data-t="run" style="padding:12px 16px"><span class="sem" style="align-items:center"><i class="dot ${s.c}" style="margin:0"></i><span><b style="font-size:16px">Running: ${esc(s.title)}</b></span></span><span class="mut">Ver</span></button>`;
+  return `<button class="rt" data-act="tab" data-t="run" style="padding:12px 16px"><span class="sem" style="align-items:center"><i class="dot ${s.c}" style="margin:0"></i><span><b style="font-size:16px">Running: ${esc(s.title)}</b>${(()=>{const ws=weekStart(),k=runLogs().filter(g=>g.date>=ws&&g.date<=ymd(addD(dObj(ws),6))).reduce((a,g)=>a+(g.km||0),0);return k?'<span class="mut" style="display:block">'+fmt(Math.round(k*10)/10)+' km esta semana</span>':''})()}</span></span><span class="mut">Ver</span></button>`;
 }
 function ritmoCard(P){
   const R=S.run,t=today(),core=P.weeks.flatMap(w=>w.sessions).filter(x=>!x.opt&&x.type!=='race');
@@ -852,25 +870,30 @@ const pc=m=>{const s=Math.round(m*60);return Math.floor(s/60)+':'+pad(s%60)};
 const clock=min=>{const t=9*60+Math.round(min);return Math.floor(t/60)+':'+pad(t%60)};
 function estim(){
   const L=runLogs().filter(g=>!isWalk(g)&&g.km>0&&g.min>0);
-  const flat=L.filter(g=>(g.dplus||0)/g.km<=15).slice(-5),hill=L.filter(g=>(g.dplus||0)>=100).slice(-5);
-  let pace=8;if(flat.length)pace=flat.reduce((a,g)=>a+g.min,0)/flat.reduce((a,g)=>a+g.km,0);
-  pace=Math.max(5,Math.min(12,pace));
+  const flat=L.filter(g=>g.km>=1.5&&(g.dplus||0)/g.km<=15).slice(-5),hill=L.filter(g=>g.km>=3&&(g.dplus||0)/g.km>=20).slice(-5);
+  const okP=flat.length>=3;
+  let pace=8;if(okP)pace=flat.reduce((a,g)=>a+g.min,0)/flat.reduce((a,g)=>a+g.km,0);
+  pace=Math.max(5.5,Math.min(11,pace));
   let k=.12,nk=0;
   const ks=hill.map(g=>(g.min-pace*g.km)/g.dplus).filter(x=>x>0).sort((a,b)=>a-b);
   if(ks.length){k=ks[Math.floor(ks.length/2)];nk=ks.length}
-  k=Math.max(.07,Math.min(.25,k));
+  k=Math.max(.07,Math.min(.16,k));
   const t10=pace*10+k*800,tot=(pace*25.6+k*1389)*1.1;
-  return{pace,np:flat.length,k,nk,t10,tot,lo:tot*.9,hi:tot*1.2};
+  return{pace,np:flat.length,okP,k,nk,t10,t10hi:t10*1.15,tot,lo:tot*.9,hi:tot*1.2};
 }
 function estimCard(){
-  const E=estim(),st=E.t10<=210?'ok':E.t10<=240?'warn':'bad';
-  const msg=st==='ok'?'Llegarías al corte con margen.':st==='warn'?'Llegarías justo al corte: hay que mejorar el ritmo en la subida.':'Con este ritmo no llegarías al corte de las 13:00. Hablalo con la organización y mirá la opción del 9K.';
+  const E=estim(),st=!E.okP?'ref':E.t10hi<=240?'ok':E.t10<=240?'warn':'bad';
+  const msg={ref:'Todavía no alcanzan tus salidas para estimar con tus datos (hacen falta al menos 3 de 1,5 km o más en llano). Mientras, uso valores de referencia.',
+   ok:'Con tu ritmo de hoy llegarías al corte con margen.',
+   warn:'Con tu ritmo de hoy llegarías al corte, pero justo. Falta entrenamiento: va a mejorar.',
+   bad:'Con el ritmo de tus salidas de hoy te pasarías del corte. Es normal al principio: tus rodajes son lentos a propósito (a ritmo conversacional) y todavía falta mucho entrenamiento. Reevaluá en el control de la semana 7 (17/01); no es para decidir nada hoy.'}[st];
   return `<h2>Estimación de carrera</h2><div class="card">
-  <div class="mut" style="margin-bottom:6px">Muy gruesa: ${E.np>=3&&E.nk>=1?'se afina con tus salidas.':'todavía tengo pocas salidas tuyas, así que uso valores de referencia.'}</div>
+  <div class="mut" style="margin-bottom:6px">Muy gruesa. Se afina con tus salidas y no es una promesa.</div>
   <div style="font-size:15px">Pasada estimada por el <b>km 10</b>: <b>${clock(E.t10)}</b> <span class="mut">(corte 13:00)</span></div>
-  <div class="warn ${st==='ok'?'':'alarm'}" style="margin:8px 0;${st==='ok'?'background:#e7f7ec;color:#14663a':''}">${msg}</div>
+  <div class="warn ${st==='bad'?'alarm':''}" style="margin:8px 0;${st==='ok'?'background:#e7f7ec;color:#14663a':''}">${msg}</div>
   <div style="font-size:15px">Tiempo total estimado: <b>${hm(E.tot)}</b> <span class="mut">(entre ${hm(E.lo)} y ${hm(E.hi)})</span></div>
-  <div class="mut" style="margin-top:8px">Ritmo en llano: ${pc(E.pace)} /km ${E.np?'(de '+(E.np===1?'tu última salida':'tus últimas '+E.np+' salidas')+')':'(referencia con intervalos)'} · Subida: ${fmt(Math.round(E.k*100*10)/10)} min cada 100 m+ ${E.nk?'(de tus salidas con desnivel)':'(referencia)'}. Se calcula para 25,6 km y 1.389 m+, con unos 800 m+ hasta el km 10.</div></div>`;
+  <div class="mut" style="margin-top:8px">Para pasar el km 10 a tiempo alcanza un promedio de <b>24 min/km</b> (unos 2,5 km/h) en esos 10 km con 800 m+: caminando fuerte las subidas se llega.</div>
+  <div class="mut" style="margin-top:8px">Ritmo en llano: ${pc(E.pace)} /km ${E.okP?'(de tus últimas '+E.np+' salidas)':'(referencia con intervalos)'} · Subida: ${fmt(Math.round(E.k*100*10)/10)} min cada 100 m+ ${E.nk?'(de tus salidas con desnivel)':'(referencia)'}.</div></div>`;
 }
 const GEAR0=[['Para acreditarte','DNI físico'],['Para acreditarte','Certificado médico actualizado'],['Para acreditarte','Remera oficial con el dorsal visible'],['Mochila / chaleco','Chaleco con 500 cc o más de agua'],['Mochila / chaleco','Bastones'],['Mochila / chaleco','Campera rompeviento'],['Mochila / chaleco','Gorra y gafas'],['Mochila / chaleco','Guantes y buff'],['Mochila / chaleco','Manta térmica'],['Mochila / chaleco','Kit de primeros auxilios'],['Comida e hidratación','Geles o comida que ya probaste en los fondos'],['Comida e hidratación','Sales / electrolitos'],['Comida e hidratación','Agua y comida para cada tramo de 10 km'],['Ropa y calzado','Zapatillas de trail con tacos (ya usadas)'],['Ropa y calzado','Medias que ya probaste'],['Ropa y calzado','Ropa técnica probada, nada nuevo'],['Semana previa','Dormir bien las 2 noches anteriores'],['Semana previa','Dejar todo armado el jueves'],['Semana previa','Cargar el celu y los auriculares'],['Semana previa','Cena y desayuno que ya conocés']];
 function gearList(){if(!S.run.gear){S.run.gear=GEAR0.map(([g,t])=>({id:uid(),g,t,on:false}));save()}return S.run.gear}
@@ -1396,7 +1419,7 @@ async function exportData(){
 }
 
 /* ---------- eventos ---------- */
-document.addEventListener('toggle',e=>{if(e.target.id==='gear')V.gearOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='gear')V.gearOpen=e.target.open;if(e.target.id==='runs')V.runsOpen=e.target.open},true);
 const HN=new Set(['w-finish','run-log-ok','run-log-del','b-save','b-del','todo','gear','gear-ok','gear-del','exp','h-del']);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t){act(t.dataset.act,t);if(HN.has(t.dataset.act))heroNotify()}});
 document.addEventListener('input',e=>{
