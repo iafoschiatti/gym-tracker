@@ -163,6 +163,12 @@ textarea{min-height:110px}
 .sash .sh2{color:#d6dfb4;text-align:center;font-size:12px;margin-top:12px}
 .pts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;justify-items:center}
 .pt{width:44px;height:44px;border-radius:50%;border:0;font-size:22px;background:rgba(0,0,0,.2);color:rgba(255,246,214,.55);box-shadow:0 0 0 2px rgba(255,246,214,.25) inset;display:grid;place-items:center;padding:0}
+.mbig{perspective:700px;display:grid;place-items:center;margin:2px 0 14px}
+.mdl{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:76px;line-height:1;box-shadow:0 0 0 8px #fff6d6 inset,0 0 0 11px rgba(0,0,0,.1) inset,0 12px 26px rgba(0,0,0,.3);animation:medalIn 1.7s cubic-bezier(.15,.7,.2,1) both}
+.mdl.off{background:#4b5a2a;color:rgba(255,246,214,.45);animation:medalOff .5s ease both}
+@keyframes medalIn{0%{transform:scale(.1) rotateY(0);opacity:0}15%{opacity:1}100%{transform:scale(1) rotateY(1080deg)}}
+@keyframes medalOff{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.mdl{animation:none}}
 .sc{color:#d6dfb4;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin:14px 0 8px 2px}
 .pt.on{box-shadow:0 0 0 3px #fff6d6 inset,0 2px 4px rgba(0,0,0,.25);color:#fff}
 </style>
@@ -1322,7 +1328,7 @@ function act(a,t){
     case 'e-last':{const en=S.active.entries[+t.dataset.e];if(en&&en.last){en.sets=en.last.sets.map(s=>({kg:en.bw?'0':fmt(s.kg),reps:String(s.reps),done:false}));save();render();toast('Cargué lo de la última vez')}break}
     case 'bdg':{const b=BADGES.find(x=>x[0]===t.dataset.id);if(!b)break;const c=heroCalc(),on=c.badges.includes(b[0]),pr=b[6]?b[6](c):null;
       const nf=n=>Math.round(n*10)/10>=1000?Math.round(n).toLocaleString('es-AR'):fmt(Math.round(n*10)/10);
-      openSheet(`<div class="hd"><h3>${b[1]} ${esc(b[2])}</h3><button class="ico" data-act="close">✕</button></div><div class="mut" style="margin:-6px 0 10px">${esc(b[5])}</div><p style="font-size:16px;margin:0 0 12px">${esc(b[3])}</p>${pr?`<div class="bar" style="margin:4px 0"><i style="width:${Math.min(100,Math.round(pr[0]/pr[1]*100))}%"></i></div><div class="mut" style="margin-bottom:12px">${nf(Math.min(pr[0],pr[1]))} / ${nf(pr[1])} ${esc(pr[2])}</div>`:''}<div class="warn" style="${on?'background:#e7f7ec;color:#14663a':''}">${on?'<b>¡Medalla lograda!</b> Ya está en tu banda.':'Todavía no la lograste. Se desbloquea sola cuando lo cumplas con lo que registrás.'}</div><button class="btn" data-act="close">Listo</button>`);break}
+      openSheet(`<div class="hd"><h3>${b[1]} ${esc(b[2])}</h3><button class="ico" data-act="close">✕</button></div><div class="mbig"><div class="mdl ${on?'':'off'}" style="${on?'background:'+BCOL[BADGES.indexOf(b)%8]:''}">${on?b[1]:'?'}</div></div><div class="mut" style="margin:-6px 0 10px;text-align:center">${esc(b[5])}</div><p style="font-size:16px;margin:0 0 12px">${esc(b[3])}</p>${pr?`<div class="bar" style="margin:4px 0"><i style="width:${Math.min(100,Math.round(pr[0]/pr[1]*100))}%"></i></div><div class="mut" style="margin-bottom:12px">${nf(Math.min(pr[0],pr[1]))} / ${nf(pr[1])} ${esc(pr[2])}</div>`:''}<div class="warn" style="${on?'background:#e7f7ec;color:#14663a':''}">${on?'<b>¡Medalla lograda!</b> Ya está en tu banda.':'Todavía no la lograste. Se desbloquea sola cuando lo cumplas con lo que registrás.'}</div><button class="btn" data-act="close">Listo</button>`);break}
     case 'bk-later':S.settings.bkSnooze=Date.now()+2*DAY;save();render();break;
     case 'gear':{const it=gearList().find(x=>x.id===t.dataset.id);if(it){it.on=!it.on;save();render()}break}
     case 'gear-add':{const gs=[...new Set(gearList().map(x=>x.g))];openSheet(`<div class="hd"><h3>Agregar al equipo</h3><button class="ico" data-act="close">✕</button></div><label class="field"><span>Grupo</span><select id="gg">${gs.map(g=>`<option>${esc(g)}</option>`).join('')}</select></label><label class="field"><span>Ítem</span><input id="gt" placeholder="Ej: Linterna frontal" autocomplete="off"></label><button class="btn" data-act="gear-ok">Agregar</button>`);break}
